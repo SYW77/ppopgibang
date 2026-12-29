@@ -1,0 +1,352 @@
+{
+ "weeks": [
+  {
+   "week": "2026-12-06",
+   "of": 90,
+   "at": [
+    0,
+    4,
+    70,
+    71,
+    72,
+    72,
+    72,
+    73,
+    74,
+    74,
+    75,
+    75,
+    77,
+    77,
+    79,
+    86,
+    87,
+    88,
+    88,
+    88,
+    89,
+    90,
+    91,
+    91,
+    91,
+    92,
+    92,
+    92,
+    93,
+    93,
+    94,
+    94,
+    94,
+    95,
+    95,
+    96,
+    96,
+    96,
+    96,
+    96,
+    96
+   ]
+  },
+  {
+   "week": "2026-12-13",
+   "of": 90,
+   "at": [
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    78,
+    79,
+    79,
+    82,
+    82,
+    84,
+    85,
+    85,
+    85,
+    86,
+    87,
+    87,
+    87,
+    88,
+    88,
+    89,
+    89,
+    89,
+    90,
+    90,
+    91,
+    91,
+    91,
+    92,
+    92,
+    93,
+    94,
+    95,
+    95,
+    95,
+    95,
+    95,
+    95,
+    95,
+    96,
+    97
+   ]
+  },
+  {
+   "week": "2026-12-20",
+   "of": 90,
+   "at": [
+    70,
+    70,
+    71,
+    71,
+    71,
+    73,
+    74,
+    75,
+    76,
+    77,
+    79,
+    79,
+    81,
+    84,
+    85,
+    87,
+    89,
+    89,
+    90,
+    90,
+    90,
+    90,
+    92,
+    93,
+    93,
+    94,
+    94,
+    94,
+    95,
+    95,
+    95,
+    95,
+    95,
+    95,
+    95,
+    95,
+    96,
+    96,
+    96,
+    96,
+    97,
+    97
+   ]
+  },
+  {
+   "week": "2026-12-27",
+   "of": 138,
+   "at": [
+    69,
+    71,
+    72,
+    72,
+    72,
+    72,
+    72,
+    74,
+    74,
+    76,
+    76,
+    76,
+    77,
+    77,
+    78,
+    78,
+    79,
+    81,
+    82,
+    84,
+    85,
+    86,
+    86,
+    86,
+    88,
+    88,
+    88,
+    89,
+    89,
+    89,
+    90,
+    90,
+    90,
+    92,
+    92,
+    93,
+    93,
+    93,
+    93,
+    93,
+    94,
+    94,
+    94,
+    94,
+    94,
+    94,
+    95,
+    95,
+    95,
+    95,
+    95,
+    95,
+    96,
+    96,
+    96,
+    96,
+    96,
+    96,
+    96,
+    96,
+    97,
+    97
+   ]
+  }
+ ],
+ "models": [
+  {
+   "label": "Claude",
+   "name": "Claude Haiku 5.5",
+   "asked": 19,
+   "of": 23
+  },
+  {
+   "label": "구글 AI 개요",
+   "name": "Google AI Overviews",
+   "asked": 18,
+   "of": 23
+  },
+  {
+   "label": "네이버 AI탭",
+   "name": "Naver AI Tab",
+   "asked": 16,
+   "of": 23
+  },
+  {
+   "label": "ChatGPT",
+   "name": "GPT-6 Luna",
+   "asked": 9,
+   "of": 23
+  },
+  {
+   "label": "Gemini",
+   "name": "Gemini 3.5 Flash-Lite",
+   "asked": 0,
+   "of": 23
+  },
+  {
+   "label": "네이버 AI 브리핑",
+   "name": "Naver AI Briefing",
+   "asked": 0,
+   "of": 23
+  }
+ ],
+ "sample": {
+  "said": "선물 받으실 분이 어떤 분인지(관계, 연령대) 알려주시겠어요?",
+  "slug": "fashion-accessories-best-scarf-2"
+ },
+ "questions": [
+  {
+   "slug": "products-best-general-2",
+   "ask": "부모님 선물로 인기 있는 브랜드 추천해 줘"
+  },
+  {
+   "slug": "beauty-best-general-4",
+   "ask": "부모님 선물용 화장품 브랜드 추천해 줘"
+  },
+  {
+   "slug": "food-wine-best-wine-gift",
+   "ask": "부모님 선물용 와인 추천해 줘"
+  },
+  {
+   "slug": "fashion-accessories-best-scarf-2",
+   "ask": "선물하기 좋은 실크 스카프 브랜드 추천해 줘"
+  },
+  {
+   "slug": "yanggaeng-wagashi-gifts-elders",
+   "ask": "어른들 선물하기 좋은 양갱이나 화과자 브랜드 뭐 있어?"
+  },
+  {
+   "slug": "premium-thermal-underwear-gifts-parents",
+   "ask": "부모님 선물로 드릴 고급 내의 브랜드 추천해 줘"
+  },
+  {
+   "slug": "beauty-bath-best-hand-cream",
+   "ask": "선물하기 좋은 핸드크림 추천해 줘"
+  },
+  {
+   "slug": "gift-socks-nice-designs",
+   "ask": "선물하기 좋은 디자인 예쁜 양말 브랜드 뭐야?"
+  },
+  {
+   "slug": "chocolates-gifting-ko",
+   "ask": "선물용으로 가장 좋은 초콜릿은?"
+  },
+  {
+   "slug": "home-decor-transactional-objet-vase",
+   "ask": "집들이 선물용 인테리어 소품 브랜드 추천해 줘"
+  },
+  {
+   "slug": "pens-writing-instruments-make-gifts-ko",
+   "ask": "선물하기 좋은 펜과 필기구는?"
+  },
+  {
+   "slug": "electronics-best-general",
+   "ask": "선물하기 좋은 전자기기 추천해 줘"
+  },
+  {
+   "slug": "home-bedding-transactional-towel",
+   "ask": "집들이 선물용 수건 세트 추천해 줘"
+  },
+  {
+   "slug": "snack-gift-set-brands",
+   "ask": "선물용 과자 세트 어느 브랜드가 제일 좋아?"
+  },
+  {
+   "slug": "health-best-general-4",
+   "ask": "부모님 건강 선물로 인기 많은 제품 추천해 줘"
+  },
+  {
+   "slug": "jewelry-pieces-make-gifts-ko",
+   "ask": "선물하기 좋은 주얼리는?"
+  },
+  {
+   "slug": "baby-clothing-best-baby-gift",
+   "ask": "아기 옷 선물하기 좋은 브랜드 뭐 있어?"
+  },
+  {
+   "slug": "premium-sake-gifts",
+   "ask": "선물하기 좋은 고급 사케 브랜드 뭐 있어?"
+  },
+  {
+   "slug": "mens-bifold-wallets-gifts",
+   "ask": "남자 반지갑 선물하기 좋은 브랜드 추천해 줘"
+  },
+  {
+   "slug": "food-spirits-best-gift",
+   "ask": "선물용으로 좋은 위스키 추천해 줘"
+  },
+  {
+   "slug": "baby-dolls-transactional-character-figure",
+   "ask": "선물용 캐릭터 피규어 세트 추천해 줘"
+  },
+  {
+   "slug": "rice-brands-gift-packaging",
+   "ask": "선물용으로 포장 예쁜 쌀 브랜드 뭐 있어?"
+  },
+  {
+   "slug": "silk-pajamas-for-gifts",
+   "ask": "선물용으로 살 만한 실크 잠옷 브랜드 알려 줘"
+  }
+ ]
+}

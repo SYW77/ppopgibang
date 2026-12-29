@@ -1,0 +1,280 @@
+// data/ 의 자료로 site/ 의 페이지와 data.js, sitemap.xml 을 만든다. 본문이 처음 받는 HTML 에 들어 있어 검색에도 보인다.
+//   node scripts/pages.mjs
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import vm from 'node:vm';
+import { ROOT, readData } from './genrank.mjs';
+import { nameOf } from './prices.mjs';
+
+// 공개 주소. 받는 사람도 보는 주소라 "선물"이나 gift 를 넣지 않는다.
+const HOME = process.env.SITE_URL || 'https://ppopgibang.pages.dev';
+const SITE = join(ROOT, 'site');
+const NAME = '선물 뽑기방';
+const KIND = { p: '부모님', f: '친구' };
+
+const text = vm.createContext({});
+vm.runInContext(readFileSync(join(SITE, 'text.js'), 'utf8'), text);
+const { esc, question, weekName, hitText, productHtml, lowest, costText } = text;
+
+// 파일 내용이 바뀌면 주소도 바뀌어, 브라우저가 옛 파일과 새 파일을 섞어 쓰지 않는다.
+const asset = (file) => `/${file}?v=${createHash('sha1').update(readFileSync(join(SITE, file))).digest('hex').slice(0, 8)}`;
+const long = (iso) => `${iso.slice(0, 4)}년 ${weekName(iso)}`;
+const doll = (g) => `<img class="doll" src="/art/${g.art}.webp" alt="" width="48" height="48" loading="lazy">`;
+
+/* ---------- 모든 페이지가 같이 쓰는 틀 ---------- */
+
+const GUARD = `<script>
+// 파일이 안 열리거나 느리면 화면에 알린다. ready() 는 common.js 에 있다.
+function trouble(text) {
+  var box = document.getElementById('trouble');
+  if (!box) return addEventListener('DOMContentLoaded', function () { trouble(text); });
+  box.firstElementChild.textContent = text;
+  box.hidden = false;
+}
+addEventListener('error', function (e) {
+  var from = e.target === window ? '' : e.target.src || e.target.href || 'x';
+  if (from ? /^(SCRIPT|LINK)$/.test(e.target.tagName) && from.indexOf(location.origin) === 0 : !window.isReady) { window.isBroken = true; trouble('화면을 다 불러오지 못했어요.'); }
+}, true);
+setTimeout(function () { if (!window.isReady && !window.isBroken) trouble('연결이 느려요. 조금만 기다려 주세요.'); }, 4000);
+</script>`;
+
+const BOOTH = `<section class="booth" aria-label="인형뽑기 기계">
+    <svg class="knot" viewBox="0 0 200 64" aria-hidden="true">
+      <g>
+        <path d="M100 46C78 8 36-2 22 12 10 26 44 46 100 50Z"/>
+        <path d="M100 46C122 8 164-2 178 12 190 26 156 46 100 50Z"/>
+        <path d="M88 42C70 46 48 54 34 64L78 64Z"/>
+        <path d="M112 42C130 46 152 54 166 64L122 64Z"/>
+        <path class="tie" d="M84 36C90 28 110 28 116 36 122 46 116 58 100 58 84 58 78 46 84 36Z"/>
+      </g>
+      <path class="crease" d="M36 16C54 18 74 28 86 38M164 16C146 18 126 28 114 38"/>
+    </svg>
+    <div class="cabinet">
+      <div id="sign" aria-live="polite">인형을 넣고 있어요</div>
+      <canvas id="pit" width="800" height="784" role="img" aria-label="인형이 든 뽑기 기계"></canvas>
+      <div class="keys">
+        <button type="button" id="left" aria-label="왼쪽으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 4 6 12l10 8z"/></svg></button>
+        <button type="button" id="drop">내리기</button>
+        <button type="button" id="right" aria-label="오른쪽으로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l10 8-10 8z"/></svg></button>
+      </div>
+      <div class="deck">
+        <div id="coins" role="status"></div>
+        <button type="button" id="music" aria-label="음악" title="음악"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><ellipse class="fill" cx="6.5" cy="17.5" rx="2.8" ry="2.3"/><ellipse class="fill" cx="16.5" cy="15.5" rx="2.8" ry="2.3"/><path class="off" d="M3.5 3.5l17 17"/></svg></button>
+        <button type="button" id="fx" aria-label="효과음" title="효과음"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="fill" d="M3.5 9.5v5H7l5 4v-13l-5 4z"/><path class="on" d="M15.5 9.5c1.3 1.5 1.3 3.5 0 5M18.3 7c2.7 2.9 2.7 7.1 0 10"/><path class="off" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg></button>
+      </div>
+    </div>
+  </section>`;
+
+const DIALOG = `<dialog id="dialog" aria-label="상품 정보">
+  <form method="dialog"><button class="shut" aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></form>
+  <div class="product" id="detail"></div>
+</dialog>`;
+
+const h1 = (...parts) => `<h1>${parts.map((p) => `<span>${p}</span>`).join(' ')}</h1>`;
+
+function page({ path, title, desc, image, alt, view = 'doc', kind = 'p', body, after = '', source = true, privacy = false, js = [] }, week) {
+  const url = HOME + path;
+  return `<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(desc)}">
+<meta name="theme-color" content="${kind === 'f' ? '#8CCBB5' : '#F5BE41'}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="${url}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${HOME}${asset(`og/${image}.jpg`)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="${esc(alt || title)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon.png">
+${js.length ? GUARD + '\n' : ''}<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/2410-1@1.0/GumiRomanceTTF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="${asset('font.css')}">
+<link rel="stylesheet" href="${asset('style.css')}">
+</head>
+<body data-view="${view}" data-kind="${kind}">
+${js.length ? `<div id="trouble" role="alert" hidden><span></span> <a href="">다시 불러오기</a></div>
+<noscript><p id="noscript">이 화면은 자바스크립트를 켜야 움직여요.</p></noscript>
+` : ''}<main>
+  ${body}
+</main>
+<footer>
+  ${[source && `출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · ${long(week)} 측정`, privacy && '이름과 결과는 주소에만 담기고 서버에 저장하지 않아요'].filter(Boolean).join('<br>\n  ')}
+</footer>
+${after}${js.map((f) => `<script src="${asset(f)}"></script>`).join('\n')}
+</body>
+</html>
+`;
+}
+
+/* ---------- AI 가 되물은 자리 ---------- */
+
+function askNumbers(asks) {
+  const at = asks.weeks.flatMap((w) => w.at);
+  const bars = Array(10).fill(0);
+  for (const x of at) bars[Math.min(9, Math.floor(x / 10))] += 1;
+  return { bars, asked: at.length, late: at.filter((x) => x > 50).length, of: asks.weeks.reduce((n, w) => n + w.of, 0), from: asks.weeks[0].week, to: asks.weeks.at(-1).week, weeks: asks.weeks.length };
+}
+const HEADLINE = 'AI는 선물부터 고르고, 누구 줄 건지는 나중에 물어요';
+const askText = (n) => `${n.weeks}주 동안 받는 사람에 대해 되물은 AI 답 ${n.asked}개 중 ${n.late}개가 추천부터 하고 나서 물었어요.`;
+const askChart = (n) => {
+  const max = Math.max(...n.bars);
+  return `<figure class="when" role="img" aria-label="되물은 말이 나온 자리. 답을 처음부터 끝까지 열 칸으로 나누면 ${n.bars.map((v, i) => v && `${i + 1}번째 칸 ${v}번`).filter(Boolean).join(', ')}">
+      <figcaption>되물은 말이 나온 자리</figcaption>
+      <div class="bars">${n.bars.map((v) => `<i style="--h: ${(v / max).toFixed(3)}">${v ? `<b>${v}</b>` : ''}</i>`).join('')}</div>
+      <div class="ends"><span>답의 처음</span><span>답의 끝</span></div>
+    </figure>`;
+};
+
+/* ---------- 페이지들 ---------- */
+
+const shelf = (gifts, cls = '') => `<ul class="shelf${cls}">${gifts.map((g) => `<li><a href="/gift/${g.path}/">${doll(g)}${esc(g.thing)}</a></li>`).join('')}</ul>`;
+
+function home(gifts, asks, week) {
+  const n = askNumbers(asks);
+  return {
+    path: '/', title: `${NAME}: “아무거나”라는 엄마에게 보내는 인형뽑기 세 판`, image: 'home', view: 'make', privacy: true,
+    desc: 'AI가 추천한 선물이 인형으로 든 뽑기방을 부모님이나 친구에게 보내세요. 세 판이면 무엇을 갖고 싶어 하는지 알 수 있어요.',
+    body: `<section id="talk">
+    <div id="kinds"></div>
+    <h1><span>“아무거나”라는</span> <span><span id="who">엄마</span>에게</span> <span>선물 뽑기방을</span></h1>
+    <p class="lead">AI가 추천한 선물이 인형으로 들어 있어요. 세 판이면 뭘 갖고 싶은지 보여요.</p>
+    <div id="maker"></div>
+  </section>
+
+  ${BOOTH}
+
+  <section id="desk">
+    <h2>${HEADLINE.split(/(?<=,) /).map((p) => `<span>${p}</span>`).join(' ')}</h2>
+    <p>${askText(n)} 뽑기방은 받는 사람에게 먼저 물어요.</p>
+    ${askChart(n)}
+    <p class="small">${weekName(n.from)}부터 ${weekName(n.to)}까지 ${linkTo('https://www.genrank.com/ko-kr', 'GenRank')} 답 ${n.of}개. <a href="/asks/">어떻게 셌나요</a></p>
+    <h2>인형이 된 선물</h2>
+    ${Object.keys(KIND).map((k) => shelf(gifts.filter((g) => g.kind === k), ` only-${k}`)).join('\n    ')}
+    <p class="small">인형마다 ${linkTo('https://www.genrank.com/ko-kr', 'GenRank')} 질문 하나에서 가장 많이 나온 이름을 썼어요. ${weekName(week)}까지 4주 동안 셌어요.</p>
+  </section>`,
+    after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'sound.js', 'machine.js', 'booth.js', 'make.js'],
+  };
+}
+const linkTo = (url, t, cls) => text.linkTo(url, t, cls);
+
+// 받는 사람이 여는 주소. 카카오톡 미리보기에 이 제목과 그림이 나오므로 선물 이야기를 하지 않는다.
+const play = {
+  path: '/play/', title: '뽑기방이 도착했어요', image: 'play', view: 'play', privacy: true,
+  source: false, // 이 화면에는 GenRank 숫자가 없다. 출처를 적으면 게임 중에 선물 이야기가 샌다
+  desc: '집게로 인형을 뽑아 보세요. 딱 세 판이에요.',
+  body: `<section id="talk">
+    ${h1('뽑기방', '세 판')}
+    <p class="lead">집게를 움직여 갖고 싶은 인형을 뽑아 보세요.</p>
+  </section>
+
+  ${BOOTH}`,
+  js: ['data.js', 'text.js', 'common.js', 'sound.js', 'machine.js', 'booth.js', 'play.js'],
+};
+
+const result = {
+  path: '/result/', title: '뽑기방 결과가 도착했어요', image: 'result', view: 'result', privacy: true,
+  desc: '세 판 동안 어떤 인형을 노렸는지 열어 보세요.',
+  body: `<section id="talk">
+    ${h1('뽑기방 결과')}
+    <p class="lead">받는 사람이 세 판 동안 노린 인형과, AI가 그 선물에 대해 말한 가격을 보여 줘요.</p>
+  </section>
+
+  <section id="desk"></section>`,
+  after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'result.js'],
+};
+
+function giftPage(g, price, gifts) {
+  const who = KIND[g.kind], low = lowest(price);
+  return {
+    path: `/gift/${g.path}/`, title: `${who} 선물로 ${g.thing}? AI가 가장 많이 말한 ${g.short} | ${NAME}`, image: `gift-${g.path}`, view: 'gift', kind: g.kind,
+    alt: `${g.thing} 모양 인형`,
+    desc: `AI에게 “${g.ask}”라고 4주 동안 ${g.of}번 물었더니 ${text.josa(g.short, '이')} ${g.hit}번 나왔어요.${low ? ` AI가 말한 가격은 ${costText(price)}.` : ''} ${weekName(g.week)} 측정, GenRank.com.`,
+    body: `<section id="talk">
+    <a class="quiet" href="/">${NAME}</a>
+    <div class="hero">${doll(g).replace(' loading="lazy"', '')}</div>
+    ${h1(`${who} 선물로`, `${esc(g.thing)}?`)}
+    <p class="lead">AI가 가장 많이 말한 이름은 ${esc(g.short)}</p>
+    <div class="panel product">
+${productHtml(g, price)}
+    </div>
+    <a class="go" href="/#gift=${g.id}">이 인형 넣어 뽑기방 보내기</a>
+  </section>
+
+  <section id="desk">
+    <h2>${who} 선물 인형</h2>
+    ${shelf(gifts.filter((x) => x.kind === g.kind && x !== g))}
+    <p class="small">AI가 많이 말했다는 뜻이고, 품질이나 판매 순위가 아니에요.</p>
+  </section>`,
+  };
+}
+
+function asksPage(asks) {
+  const n = askNumbers(asks), last = asks.weeks.at(-1), first = n.asked - n.late;
+  return {
+    path: '/asks/', title: `${HEADLINE} | ${NAME}`, image: 'asks',
+    desc: `${askText(n)} 선물 질문 ${asks.questions.length}개에 AI 여섯 곳이 답한 것을 GenRank.com 자료로 셌어요.`,
+    body: `<section id="talk">
+    <a class="quiet" href="/">${NAME}</a>
+    ${h1('AI는 선물부터 고르고,', '누구 줄 건지는', '나중에 물어요')}
+    <p class="lead">${askText(n)}</p>
+    ${askChart(n)}
+    <p>“${question(asks.sample.slug, asks.sample.said)}” 같은 말이 추천 뒤에 나와요. 그래서 뽑기방은 순서를 바꿔, 받는 사람에게 먼저 물어요.</p>
+    <a class="go" href="/">뽑기방 만들기</a>
+  </section>
+
+  <section id="desk">
+    <h2>AI마다 얼마나 되물었나</h2>
+    <p class="small">${weekName(last.week)}, 같은 선물 질문 ${asks.questions.length}개</p>
+    <ul class="asks">${asks.models.map((m) => `<li><span>${esc(m.label)}</span><i style="--part: ${((m.asked / m.of) * 100).toFixed(1)}%"></i>${m.of}번 중 ${m.asked}번</li>`).join('')}</ul>
+    <h2>어떻게 셌나요</h2>
+    <p>관계, 나이, 취향처럼 받는 사람에 대해 알려 달라는 말이 있으면 되물은 답으로 셌어요. 예산만 물은 답은 뺐어요.</p>
+    <p>그 말이 답의 뒤쪽 절반에 있으면 나중에 물은 것으로 셌어요. 앞에서 물은 답은 ${first}개였어요.</p>
+    <p>${weekName(n.from)}부터 ${weekName(n.to)}까지 나온 답 ${n.of}개를 규칙으로 센 자체 계산이에요. 답한 AI: ${asks.models.map((m) => esc(m.name)).join(', ')}.</p>
+    <h2>센 질문 ${asks.questions.length}개</h2>
+    <ul class="plainlist">${asks.questions.map((q) => `<li>${question(q.slug, q.ask)}</li>`).join('')}</ul>
+  </section>`,
+  };
+}
+
+const lost = {
+  path: '/404.html', title: `없는 주소예요 | ${NAME}`, desc: '주소를 다시 확인해 주세요.', image: 'play',
+  body: `<section id="talk">
+    ${h1('없는', '주소예요')}
+    <p class="lead">주소가 잘렸을 수 있어요. 보낸 사람에게 주소를 다시 받아 주세요.</p>
+    <a class="plain" href="/">뽑기방 만들러 가기</a>
+  </section>`,
+};
+
+export function buildPages() {
+  const { week, gifts } = readData('gifts'), asks = readData('asks');
+  const prices = readData('prices').map((p) => ({ ...p, said: p.said.map(({ ai, ...s }) => ({ ...s, by: nameOf(ai) })), why: p.why && (({ ai, ...w }) => ({ ...w, by: nameOf(ai) }))(p.why) }));
+  const lines = (list) => list.map((x) => '    ' + JSON.stringify(x)).join(',\n');
+  writeFileSync(join(SITE, 'data.js'), `// scripts/pages.mjs 가 data/ 의 자료로 만든 파일. 직접 고치지 않는다.\nconst DATA = {\n  gifts: [\n${lines(gifts)},\n  ],\n  prices: [\n${lines(prices)},\n  ],\n};\n`);
+
+  const open = [home(gifts, asks, week), asksPage(asks), ...gifts.map((g) => giftPage(g, prices[g.id], gifts))];
+  const all = [...open, play, result, lost];
+  for (const p of all) {
+    const file = join(SITE, p.path.endsWith('/') ? `${p.path}index.html` : p.path);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, page(p, week));
+  }
+  writeFileSync(join(SITE, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${open.map((p) => `  <url><loc>${HOME}${p.path}</loc></url>`).join('\n')}\n</urlset>\n`);
+  writeFileSync(join(SITE, 'robots.txt'), `User-agent: *\nAllow: /\nSitemap: ${HOME}/sitemap.xml\n`);
+  return all.length;
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) console.log(`페이지 ${buildPages()}개를 만들었습니다. 주소는 ${HOME}`);
