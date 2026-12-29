@@ -206,7 +206,6 @@ dialog .doll { width: 80px; height: 80px; }
 
 /* 알려 주기와 결과 */
 #talk > .panel { margin-top: 24px; }
-.choice { display: grid; gap: 8px; margin-top: 24px; }
 :is([data-view=result], [data-view=gift]) #talk { text-align: center; }
 :is([data-view=result], [data-view=gift]) #talk .panel { text-align: left; }
 [data-view=result] .lead { text-wrap: balance; }
