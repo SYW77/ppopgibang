@@ -12,11 +12,12 @@ import { nameOf } from './prices.mjs';
 const HOME = process.env.SITE_URL || 'https://ppopgibang.pages.dev';
 const SITE = join(ROOT, 'site');
 const NAME = '선물 뽑기방';
+const STALE_DAYS = 11; // 새 주는 이레마다 나온다. 나흘 넘게 늦으면 화면에서 알린다
 
 const text = vm.createContext({});
-vm.runInContext(readFileSync(join(SITE, 'text.js'), 'utf8'), text);
+for (const f of ['text.js', 'tape.js']) vm.runInContext(readFileSync(join(SITE, f), 'utf8'), text);
 const { esc, question, weekName, hits, productHtml, lowest, costText, kindsHtml, makerHtml, dateHtml } = text;
-const [KINDS, MAX_DOLLS] = vm.runInContext('[KINDS, MAX_DOLLS]', text); // const 는 text 에 붙지 않는다
+const [KINDS, MAX_DOLLS, HOME_X, slotX, pauseText] = vm.runInContext('[KINDS, MAX_DOLLS, HOME_X, slotX, pauseText]', text); // const 는 text 에 붙지 않는다
 
 // 파일 내용이 바뀌면 주소도 바뀌어, 브라우저가 옛 파일과 새 파일을 섞어 쓰지 않는다.
 const asset = (file) => `/${file}?v=${createHash('sha1').update(readFileSync(join(SITE, file))).digest('hex').slice(0, 8)}`;
@@ -106,7 +107,9 @@ ${js.length ? GUARD + '\n' : ''}<link rel="preconnect" href="https://fonts.googl
 <link rel="stylesheet" href="${asset('style.css')}">
 </head>
 <body data-view="${view}" data-kind="${kind}">
-${js.length ? `<div id="trouble" role="alert" hidden><span></span> <a href="">다시 불러오기</a></div>
+${source ? `<p class="bar" id="stale" role="status" hidden>GenRank에서 새 주 자료를 아직 받지 못했어요. 지금 보이는 가격과 횟수는 ${weekName(week)} 것이에요.</p>
+<script>if (Date.now() - Date.parse('${week}') > ${STALE_DAYS} * 864e5) document.getElementById('stale').hidden = false;</script>
+` : ''}${js.length ? `<div class="bar" id="trouble" role="alert" hidden><span></span> <a href="">다시 불러오기</a></div>
 <noscript><p id="noscript">이 화면은 자바스크립트를 켜야 움직여요.</p></noscript>
 ` : ''}<main>
   ${body}
@@ -126,11 +129,16 @@ function askNumbers(asks) {
   const at = asks.weeks.flatMap((w) => w.at);
   const bars = Array(10).fill(0);
   for (const x of at) bars[Math.min(9, Math.floor(x / 10))] += 1;
-  return { bars, asked: at.length, late: at.filter((x) => x > 50).length, first: at.filter((x) => x <= 50).length, of: asks.weeks.reduce((n, w) => n + w.of, 0), from: asks.weeks[0].week, to: asks.weeks.at(-1).week, weeks: asks.weeks.length };
+  // AI 마다 4주 동안 되물은 수. 많이 물은 차례로 적는다.
+  const sum = {};
+  for (const [name, [asked, all]] of asks.weeks.flatMap((w) => Object.entries(w.by))) { const s = (sum[name] ??= { name, asked: 0, of: 0 }); s.asked += asked; s.of += all; }
+  const models = Object.values(sum).sort((a, b) => b.asked - a.asked), never = models.filter((m) => !m.asked);
+  return { models, never: never.length && { names: never.map((m) => m.name).reduce((a, b) => `${text.josa(a, '과')} ${b}`), of: never.reduce((n, m) => n + m.of, 0) }, bars, asked: at.length, late: at.filter((x) => x > 50).length, first: at.filter((x) => x <= 50).length, of: asks.weeks.reduce((n, w) => n + w.of, 0), from: asks.weeks[0].week, to: asks.weeks.at(-1).week, weeks: asks.weeks.length };
 }
 const HEADLINE = 'AI는 선물부터 고르고, 누구 줄 건지는 나중에 물어요';
 const askFirst = (n) => [`AI 답 ${n.of}개 중`, '누구 줄 건지 먼저 물은 답은', n.first ? `${n.first}개뿐이에요` : '하나도 없어요'];
 const askRest = (n) => `${n.late}개는 추천부터 하고 나서 물었고, ${n.of - n.asked}개는 받는 사람에 대해 묻지 않았어요.`;
+const askNever = (n) => (n.never ? ` ${text.josa(n.never.names, '은')} ${n.never.of}번 답하면서 한 번도 묻지 않았어요.` : '');
 const askText = (n) => `선물을 물은 ${askFirst(n).join(' ')}. ${askRest(n)}`;
 const askChart = (n) => {
   const max = Math.max(...n.bars);
@@ -145,19 +153,33 @@ const askChart = (n) => {
 
 const shelf = (gifts, cls = '') => `<ul class="shelf${cls}">${gifts.map((g) => `<li><a href="/gift/${g.path}/">${doll(g)}${esc(g.thing)}</a>${hits(g)}</li>`).join('')}</ul>`;
 
-// 첫 화면에 보여 주는 결과의 예. 한 번 놓치고 다시 찾아간 인형이다. 이름만 예이고 가격과 횟수는 실제 자료다.
+// 첫 화면에 보여 주는 결과의 예. 한 번 놓치고 다시 찾아간 인형이다. 이름과 세 판만 예이고 가격과 횟수는 실제 자료다.
 const SAMPLE = { p: 2, f: 12 };
+// 예로 만든 세 판: 인형이 놓인 차례, 집게가 들르는 자리와 멈추는 시간(한 칸 0.12초), 뽑았는지. 차례의 0 이 위의 인형이다.
+const SAMPLE_ROUNDS = [['130524', [[2, 5]], 0], ['241530', [[1, 25], [5, 4]], 1], ['31524', [[1, 6]], 0]];
+function samplePath(n, stops) {
+  const path = [HOME_X];
+  for (const [slot, wait] of stops) {
+    const to = slotX(slot, n);
+    while (path.at(-1) !== to) path.push(Math.min(to, path.at(-1) + 18));
+    path.push(...Array(wait).fill(to));
+  }
+  return text.packPath(path);
+}
 function sample(kind, gifts, prices) {
   const items = gifts.filter((g) => g.kind === kind).slice(0, MAX_DOLLS).map((g) => g.id);
-  const g = gifts[SAMPLE[kind]], other = items.find((i) => i !== g.id), to = KINDS[kind].to;
-  const code = Buffer.from(JSON.stringify({ k: kind, t: to, f: '', d: [...new Set([g.id, ...items])].slice(0, MAX_DOLLS), r: [[g.id, 0], [g.id, 1], [other, 0]] })).toString('base64url');
+  const g = gifts[SAMPLE[kind]], to = KINDS[kind].to;
+  const put = [...new Set([g.id, ...items])].slice(0, MAX_DOLLS);
+  const log = SAMPLE_ROUNDS.map(([order, stops, won]) => [put[order[stops.at(-1)[0]]], won, order, samplePath(order.length, stops)]);
+  const pause = text.longestPause(log.map(([aim, , order, path]) => ({ aim, ...text.unpackPath(aim, order, path, put) })));
+  const code = Buffer.from(JSON.stringify({ k: kind, t: to, f: '', d: put, r: log })).toString('base64url');
   return `<div class="sample only-${kind}">
-      <p>예: ${text.josa(to, '이')} ${text.josa(g.thing, '을')} 놓쳤는데, 인형 자리를 섞어도 다시 찾아갔어요.</p>
+      <p>예: ${text.josa(to, '이')} ${text.josa(g.thing, '을')} 놓쳤는데, 인형 자리를 섞어도 다시 찾아갔어요. ${pauseText(pause, gifts[pause.id].thing)}</p>
       <div class="panel product">
 ${doll(g)}
 ${productHtml(g, prices[g.id])}
       </div>
-      <a class="quiet" href="/result/#a=${code}">결과 화면 전체 보기</a>
+      <a class="quiet" href="/result/#a=${code}">이 결과와 세 판 다시 보기</a>
     </div>`;
 }
 
@@ -169,7 +191,7 @@ function home(gifts, prices, asks, week) {
     body: `<section id="talk">
     <div id="kinds">${kindsHtml('p')}</div>
     <h1><span>“아무거나”라는</span> <span><span id="who">엄마</span>에게</span> <span>선물 뽑기방을</span></h1>
-    <p class="lead">AI가 추천한 선물이 인형으로 들어 있어요. 세 판이면 뭘 갖고 싶은지 보여요.</p>
+    <p class="lead">AI가 추천한 선물이 인형으로 들어 있어요. 세 판이면 뭘 갖고 싶은지, 어디서 망설였는지 보여요.</p>
     <div id="maker">${makerHtml('p', gifts, prices)}</div>
   </section>
 
@@ -182,14 +204,14 @@ function home(gifts, prices, asks, week) {
     <p>해마다 일주일 전에 뽑기방 보낼 때라고 알려 줘요.</p>
     <div id="remind">${dateHtml()}</div>
     <h2>${askFirst(n).map((p) => `<span>${p}</span>`).join(' ')}</h2>
-    <p>${askRest(n)} 뽑기방은 받는 사람에게 먼저 물어요.</p>
+    <p>${askRest(n)}${askNever(n)}</p>
     ${askChart(n)}
     <p class="small">“${question(q.slug, q.ask)}” 같은 GenRank 선물 질문 ${asks.questions.length}개의 답을 셌어요(${weekName(n.from)}부터 ${weekName(n.to)}까지). <a href="/asks/">어떻게 셌나요</a></p>
     <h2>인형이 된 선물</h2>
     ${Object.keys(KINDS).map((k) => shelf(gifts.filter((g) => g.kind === k), ` only-${k}`)).join('\n    ')}
     <p class="small">인형마다 GenRank 질문 하나에서 가장 많이 나온 이름을 썼어요. 숫자는 ${weekName(week)}까지 4주 동안 물은 횟수와 나온 횟수이고, 누르면 그 질문이 열려요.</p>
   </section>`,
-    after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'sound.js', 'machine.js', 'booth.js', 'calendar.js', 'make.js'],
+    after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'tape.js', 'sound.js', 'machine.js', 'booth.js', 'calendar.js', 'make.js'],
   };
 }
 
@@ -204,7 +226,7 @@ const play = {
   </section>
 
   ${BOOTH}`,
-  js: ['data.js', 'text.js', 'common.js', 'sound.js', 'machine.js', 'booth.js', 'play.js'],
+  js: ['data.js', 'text.js', 'common.js', 'tape.js', 'sound.js', 'machine.js', 'booth.js', 'play.js'],
 };
 
 const result = {
@@ -216,7 +238,7 @@ const result = {
   </section>
 
   <section id="desk"></section>`,
-  after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'calendar.js', 'result.js'],
+  after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'tape.js', 'machine.js', 'calendar.js', 'result.js'],
 };
 
 function giftPage(g, price, gifts) {
@@ -245,7 +267,7 @@ ${productHtml(g, price)}
 }
 
 function asksPage(asks) {
-  const n = askNumbers(asks), last = asks.weeks.at(-1);
+  const n = askNumbers(asks);
   return {
     path: '/asks/', title: `${HEADLINE} | ${NAME}`, image: 'asks',
     desc: `${askText(n)} GenRank 선물 질문 ${asks.questions.length}개를 셌어요.`,
@@ -260,8 +282,9 @@ function asksPage(asks) {
 
   <section id="desk">
     <h2>AI마다 얼마나 되물었나</h2>
-    <p class="small">${weekName(last.week)}, 같은 선물 질문 ${asks.questions.length}개</p>
-    <ul class="asks">${asks.models.map((m) => `<li><span>${esc(m.label)}</span><i style="--part: ${((m.asked / m.of) * 100).toFixed(1)}%"></i>${m.of}번 중 ${m.asked}번</li>`).join('')}</ul>
+    <p>${askNever(n).trim() || '모두 한 번은 되물었어요.'}</p>
+    <ul class="asks">${n.models.map((m) => `<li><span>${esc(m.name)}</span><i style="--part: ${((m.asked / m.of) * 100).toFixed(1)}%"></i>${m.of}번 중 ${m.asked}번</li>`).join('')}</ul>
+    <p class="small">${weekName(n.from)}부터 ${weekName(n.to)}까지</p>
     <h2>어떻게 셌나요</h2>
     <p>관계, 나이, 취향처럼 받는 사람에 대해 알려 달라는 말이 있으면 되물은 답으로 셌어요. 예산만 물은 답은 뺐어요.</p>
     <p>그 말이 답의 뒤쪽 절반에 있으면 나중에 물은 것으로 셌어요. 앞에서 물은 답은 ${n.first}개였어요.</p>

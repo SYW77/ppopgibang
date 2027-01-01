@@ -1,6 +1,7 @@
 // 선물 질문에 AI 가 "받는 사람이 어떤 사람인지" 되물은 답을 센다. 규칙은 asks-rule.mjs 에 있다.
 //   node scripts/asks.mjs    가장 최근 주에 센 문장을 모두 보여 준다. 새 주에는 읽어 보고 규칙이 맞는지 확인한다
 // 2026-12-27 주의 답 138개는 직접 읽어 규칙과 모두 같음을 확인했다.
+// 한 번도 되묻지 않은 것으로 나온 Gemini 와 네이버 AI 브리핑은 4주치 136개에서 물음과 부탁의 말을 모두 찾아 확인했다.
 import { pathToFileURL } from 'node:url';
 import { asksAboutPerson } from './asks-rule.mjs';
 import { Stop, cached, weekOf } from './genrank.mjs';
@@ -35,7 +36,7 @@ function countWeek(results, onAsk) {
   const list = [...models.values()].sort((a, b) => b.asked - a.asked);
   const of = list.reduce((n, m) => n + m.of, 0);
   if (!of || !at.length) throw new Stop(`${week} 주에 셀 답이 없습니다.`);
-  return { tally: { week, of, at: at.sort((a, b) => a - b) }, models: list, questions, samples };
+  return { tally: { week, of, at: at.sort((a, b) => a - b), by: Object.fromEntries(list.map((m) => [m.label, [m.asked, m.of]])) }, models: list, questions, samples };
 }
 
 // 화면에 보여 줄 예: 마크다운이 없는 짧은 한 문장 가운데 가장 자주 나온 것

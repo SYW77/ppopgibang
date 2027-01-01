@@ -6,6 +6,7 @@ const SIGN = {
   carry: ['조심조심', '조심조심'], slip: ['아이고, 놓쳤어요', '아이고, 놓쳤다'], win: ['뽑았어요', '뽑았다'],
   shuffle: ['자리를 섞을게요', '자리 섞는다'],
 };
+const BUZZ = { close: 20, slip: 60, win: [40, 40, 80] }; // 안드로이드 휴대폰은 잡고 놓칠 때 손에도 느껴진다
 const setSign = (...words) => { if (window.isReady) $('sign').textContent = say(...words); };
 const showAim = (g) => (g ? setSign(g.thing, g.thing) : setSign('집게를 움직여 보세요', '집게를 움직여 봐'));
 
@@ -14,6 +15,7 @@ const machine = new Machine($('pit'), {
   onPhase: (p) => {
     if (SIGN[p]) setSign(...SIGN[p]);
     sound.phase(p);
+    if (sound.fx && BUZZ[p]) navigator.vibrate?.(BUZZ[p]);
     for (const id of ['left', 'right', 'drop']) $(id).disabled = p !== 'aim' || !machine.enabled;
   },
   onRound: (r) => { rounds.push(r); drawCoins(); afterRound(); },

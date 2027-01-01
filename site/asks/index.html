@@ -25,9 +25,11 @@
 <link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/2410-1@1.0/GumiRomanceTTF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/font.css?v=ba5888bd">
-<link rel="stylesheet" href="/style.css?v=3f6d4e37">
+<link rel="stylesheet" href="/style.css?v=dcdd71ae">
 </head>
 <body data-view="doc" data-kind="p">
+<p class="bar" id="stale" role="status" hidden>GenRank에서 새 주 자료를 아직 받지 못했어요. 지금 보이는 가격과 횟수는 12월 27일 주 것이에요.</p>
+<script>if (Date.now() - Date.parse('2026-12-27') > 11 * 864e5) document.getElementById('stale').hidden = false;</script>
 <main>
   <section id="talk">
     <a class="quiet" href="/">선물 뽑기방</a>
@@ -44,8 +46,9 @@
 
   <section id="desk">
     <h2>AI마다 얼마나 되물었나</h2>
-    <p class="small">12월 27일 주, 같은 선물 질문 23개</p>
-    <ul class="asks"><li><span>Claude</span><i style="--part: 82.6%"></i>23번 중 19번</li><li><span>구글 AI 개요</span><i style="--part: 78.3%"></i>23번 중 18번</li><li><span>네이버 AI탭</span><i style="--part: 69.6%"></i>23번 중 16번</li><li><span>ChatGPT</span><i style="--part: 39.1%"></i>23번 중 9번</li><li><span>Gemini</span><i style="--part: 0.0%"></i>23번 중 0번</li><li><span>네이버 AI 브리핑</span><i style="--part: 0.0%"></i>23번 중 0번</li></ul>
+    <p>Gemini와 네이버 AI 브리핑은 136번 답하면서 한 번도 묻지 않았어요.</p>
+    <ul class="asks"><li><span>Claude</span><i style="--part: 79.4%"></i>68번 중 54번</li><li><span>구글 AI 개요</span><i style="--part: 76.5%"></i>68번 중 52번</li><li><span>네이버 AI탭</span><i style="--part: 72.1%"></i>68번 중 49번</li><li><span>ChatGPT</span><i style="--part: 48.5%"></i>68번 중 33번</li><li><span>Gemini</span><i style="--part: 0.0%"></i>68번 중 0번</li><li><span>네이버 AI 브리핑</span><i style="--part: 0.0%"></i>68번 중 0번</li></ul>
+    <p class="small">12월 6일 주부터 12월 27일 주까지</p>
     <h2>어떻게 셌나요</h2>
     <p>관계, 나이, 취향처럼 받는 사람에 대해 알려 달라는 말이 있으면 되물은 답으로 셌어요. 예산만 물은 답은 뺐어요.</p>
     <p>그 말이 답의 뒤쪽 절반에 있으면 나중에 물은 것으로 셌어요. 앞에서 물은 답은 2개였어요.</p>

@@ -1,10 +1,9 @@
-// 인형뽑기 기계. 화면(DOM)은 모르고, 판이 끝나면 무엇을 노렸는지만 알려 준다.
+// 인형뽑기 기계. 화면(DOM)은 모르고, 판이 끝나면 무엇을 노렸는지와 집게가 움직인 길을 알려 준다.
+// 그 기록(tape)을 받으면 같은 판을 그대로 다시 보여 준다.
 const W = 400;
 const H = 392;
 const RAIL = 24;
 const FLOOR = 376;
-const HOME_X = 32;      // 집게가 쉬는 곳 = 나오는 구멍 위
-const WALL_X = 62;
 const REST_Y = 74;      // 집게 몸통의 쉬는 높이
 const REACH = 30;       // 이만큼 벗어나면 아예 못 잡는다
 const FIRM = 0.45;      // 이보다 세게 물면 끝까지 잡고 온다
@@ -54,17 +53,30 @@ class Machine {
   // refill: 뽑은 인형을 다시 넣을지. 연습은 넣고, 받은 방은 뺀다.
   load(gifts, refill) {
     this.refill = refill;
-    this.dolls = shuffled(gifts).map((g) => ({ gift: g, squash: 0, squashV: 0, tilt: 0 }));
+    this.tape = null;
+    this.dolls = shuffled(gifts).map(newDoll);
     this.aimed = undefined; // 전광판을 새 방의 말투로 다시 쓰게 한다
     this.place(true);
     this.resetClaw();
     this.setPhase('aim');
   }
 
+  // 기록한 판을 처음부터 다시 보여 준다. wait 이면 첫 장면만 세워 둔다.
+  replay(tape, wait) {
+    this.tape = tape;
+    this.turn = 0;
+    this.target = this.wonDoll = null;
+    this.dolls = tape[0].gifts.map(newDoll);
+    this.aimed = undefined;
+    this.place(true);
+    this.resetClaw();
+    this.setPhase(wait ? 'wait' : 'aim');
+  }
+
   place(instant) {
     const n = this.dolls.length;
     this.dolls.forEach((d, i) => {
-      const x = n === 1 ? 230 : 100 + (258 / (n - 1)) * i;
+      const x = slotX(i, n);
       const back = i % 2 === 1;
       d.back = back;
       d.size = back ? 92 : 98;
@@ -80,6 +92,8 @@ class Machine {
     this.cy = REST_Y;
     this.grip = 0;
     this.held = null;
+    this.path = [];
+    this.still = 0;
   }
 
   setPhase(p) {
@@ -102,10 +116,37 @@ class Machine {
 
   drop() {
     if (this.phase !== 'aim' || !this.enabled || this.tx < WALL_X + 8) return false;
-    this.round = { aim: this.nearest(this.tx).gift.id, won: 0 };
+    this.round = { aim: this.nearest(this.tx).gift.id, won: 0, order: this.dolls.map((d) => d.gift.id), path: [...this.path, this.tx] };
     this.dir = 0;
     this.setPhase('descend');
     return true;
+  }
+
+  // 처음 움직인 때부터 집게의 자리를 적는다
+  trace(dt) {
+    if (!this.dir && !this.path.length) return;
+    this.wait = this.path.length ? this.wait - dt : 0;
+    if (this.wait > 0) return;
+    this.wait += TICK;
+    this.still = this.path.at(-1) === this.tx ? this.still + TICK : 0;
+    if (this.still <= LONG_PAUSE) this.path.push(this.tx);
+  }
+
+  // 적어 둔 길을 따라간다
+  follow(dt) {
+    const { path, step } = this.tape[this.turn];
+    const at = Math.max(0, this.t - 0.5) / step, i = Math.floor(at);
+    if (i >= path.length - 1) {
+      this.tx = path.at(-1);
+      this.tv = 0;
+      this.round = { ...this.tape[this.turn], won: 0 };
+      this.setPhase('descend');
+      return;
+    }
+    const x = path[i] + (path[i + 1] - path[i]) * (at - i);
+    this.still = x === this.tx && x > WALL_X + 8 ? this.still + dt : 0;
+    this.tv = dt ? (x - this.tx) / dt : 0;
+    this.tx = x;
   }
 
   /* ---------- 움직임 ---------- */
@@ -113,17 +154,23 @@ class Machine {
   update(dt) {
     this.t += dt;
     const before = this.tv;
-    if (this.phase === 'aim') {
+    if (this.phase === 'aim' && this.tape) this.follow(dt);
+    else if (this.phase === 'aim') {
       const want = this.enabled ? this.dir * 165 : 0;
       this.tv += clamp(want - this.tv, -620 * dt, 620 * dt);
       this.tx += this.tv * dt;
       if (this.tx < HOME_X) { this.tx = HOME_X; this.tv = 0; }
-      if (this.tx > 366) { this.tx = 366; this.tv = 0; }
-      const aimed = this.tx > WALL_X + 8 ? this.nearest(this.tx) : null;
-      if (aimed !== this.aimed) { this.aimed = aimed; this.onAim(aimed && aimed.gift); }
+      if (this.tx > END_X) { this.tx = END_X; this.tv = 0; }
+      this.trace(dt);
     } else if (this.phase !== 'carry') {
       this.tv += clamp(-this.tv, -900 * dt, 900 * dt);
       this.tx += this.tv * dt;
+    }
+    if (this.phase === 'aim') {
+      const aimed = this.tx > WALL_X + 8 ? this.nearest(this.tx) : null;
+      // 다시 볼 때는 내리지 않을 인형 위에서 멈칫한 것도 알린다
+      const stuck = !!this.tape && this.still > 0.6 && aimed?.gift.id !== this.tape[this.turn].aim;
+      if (aimed !== this.aimed || stuck !== this.stuck) { this.aimed = aimed; this.stuck = stuck; this.onAim(aimed && aimed.gift, stuck); }
     }
     // 줄에 매달린 집게의 흔들림
     const push = dt ? (this.tv - before) / dt : 0;
@@ -142,15 +189,19 @@ class Machine {
   }
 
   step_descend(dt) {
-    const d = this.nearest(this.clawX);
-    const dx = d.slotX - this.clawX;
+    const told = this.tape?.[this.turn];
+    const d = told ? this.dolls.find((o) => o.gift.id === told.aim) : this.nearest(this.clawX);
+    const dx = told ? clamp(d.slotX - this.clawX, -12, 12) : d.slotX - this.clawX;
     const hit = Math.abs(dx) < REACH + 8;
     const stop = hit ? d.slotY - d.size - 2 : FLOOR - 62;
     this.cy = Math.min(stop, this.cy + 210 * dt);
     if (this.cy >= stop) {
       this.target = hit ? d : null;
       this.targetDx = dx;
-      this.force = Math.max(0, 1 - Math.abs(dx) / REACH);
+      this.force = told ? (told.won ? 1 : 0.3) : Math.max(0, 1 - Math.abs(dx) / REACH);
+      // 움직이다가 내리면 미끄러져 옆 인형에 닿기도 한다. 집게가 닿은 쪽을 적는다
+      this.round.aim = d.gift.id;
+      if (!told) this.round.path.push(Math.min(this.tx, END_X));
       if (hit) {
         d.squashV += 5;
         for (const o of this.dolls) if (o !== d && Math.abs(o.slotX - d.slotX) < 70) o.squashV += 1.8;
@@ -225,13 +276,25 @@ class Machine {
   // 판 사이: 뽑힌 인형을 빼고 남은 자리를 섞는다
   step_settle() {
     if (this.t < 0.9) return;
-    if (this.wonDoll && this.refill) { this.wonDoll.x = HOME_X; this.wonDoll.y = FLOOR; }
-    else if (this.wonDoll) this.dolls = this.dolls.filter((d) => d !== this.wonDoll);
+    if (this.wonDoll) { this.wonDoll.x = HOME_X; this.wonDoll.y = FLOOR; }
+    if (this.tape) {
+      this.turn += 1;
+      if (this.turn === this.tape.length) { this.setPhase('end'); return; }
+      this.dolls = this.tape[this.turn].gifts.map((g) => this.dolls.find((d) => d.gift === g) || newDoll(g));
+      this.wonDoll = null;
+      this.moveOn();
+      return;
+    }
+    if (this.wonDoll && !this.refill) this.dolls = this.dolls.filter((d) => d !== this.wonDoll);
     this.wonDoll = null;
     // 방금 노린 인형은 꼭 다른 자리로 보낸다. 그래야 같은 자리를 또 누른 것과 그 인형을 다시 찾아간 것이 구별된다.
     const spot = (list) => list.findIndex((d) => d.gift.id === this.round.aim);
     const was = spot(this.dolls);
     do this.dolls = shuffled(this.dolls); while (was >= 0 && spot(this.dolls) === was && this.dolls.length > 1);
+    this.moveOn();
+  }
+
+  moveOn() {
     this.place(false);
     this.aimed = undefined;
     this.setPhase('shuffle');
@@ -398,6 +461,7 @@ class Machine {
   }
 }
 
+const newDoll = (gift) => ({ gift, squash: 0, squashV: 0, tilt: 0 });
 function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 function shuffled(list) {
   const a = list.slice();

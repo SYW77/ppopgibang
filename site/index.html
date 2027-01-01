@@ -39,16 +39,18 @@ setTimeout(function () { if (!window.isReady && !window.isBroken) trouble('연�
 <link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/2410-1@1.0/GumiRomanceTTF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/font.css?v=ba5888bd">
-<link rel="stylesheet" href="/style.css?v=3f6d4e37">
+<link rel="stylesheet" href="/style.css?v=dcdd71ae">
 </head>
 <body data-view="make" data-kind="p">
-<div id="trouble" role="alert" hidden><span></span> <a href="">다시 불러오기</a></div>
+<p class="bar" id="stale" role="status" hidden>GenRank에서 새 주 자료를 아직 받지 못했어요. 지금 보이는 가격과 횟수는 12월 27일 주 것이에요.</p>
+<script>if (Date.now() - Date.parse('2026-12-27') > 11 * 864e5) document.getElementById('stale').hidden = false;</script>
+<div class="bar" id="trouble" role="alert" hidden><span></span> <a href="">다시 불러오기</a></div>
 <noscript><p id="noscript">이 화면은 자바스크립트를 켜야 움직여요.</p></noscript>
 <main>
   <section id="talk">
     <div id="kinds"><div class="seg" role="group" aria-label="누구에게 보내나요"><button type="button" value="p" aria-pressed="true">부모님</button><button type="button" value="f" aria-pressed="false">친구</button></div></div>
     <h1><span>“아무거나”라는</span> <span><span id="who">엄마</span>에게</span> <span>선물 뽑기방을</span></h1>
-    <p class="lead">AI가 추천한 선물이 인형으로 들어 있어요. 세 판이면 뭘 갖고 싶은지 보여요.</p>
+    <p class="lead">AI가 추천한 선물이 인형으로 들어 있어요. 세 판이면 뭘 갖고 싶은지, 어디서 망설였는지 보여요.</p>
     <div id="maker"><form>
   <div class="seg budget" role="group" aria-label="선물 예산"><button type="button" value="100000" aria-pressed="false">10만 원까지</button><button type="button" value="200000" aria-pressed="false">20만 원까지</button><button type="button" value="300000" aria-pressed="false">30만 원까지</button><button type="button" value="Infinity" aria-pressed="true">상관없음</button></div>
   <details class="pick">
@@ -103,7 +105,7 @@ setTimeout(function () { if (!window.isReady && !window.isBroken) trouble('연�
   <section id="desk">
     <h2>이런 결과가 와요</h2>
     <div class="sample only-p">
-      <p>예: 엄마가 종아리 마사지기를 놓쳤는데, 인형 자리를 섞어도 다시 찾아갔어요.</p>
+      <p>예: 엄마가 종아리 마사지기를 놓쳤는데, 인형 자리를 섞어도 다시 찾아갔어요. 둘째 판에는 스카프 위에서 3초 멈췄다가 지나갔어요.</p>
       <div class="panel product">
 <img class="doll" src="/art/boot.webp" alt="" width="48" height="48" loading="lazy">
 <h2>풀리오 종아리 마사지기 V3</h2>
@@ -113,10 +115,10 @@ setTimeout(function () { if (!window.isReady && !window.isBroken) trouble('연�
 <a class="go" href="https://puliodays.com/product/%ED%92%80%EB%A6%AC%EC%98%A4-%EC%A2%85%EC%95%84%EB%A6%AC-%EB%A7%88%EC%82%AC%EC%A7%80%EA%B8%B0-v3/143/category/1/display/2/?icid=MAIN.product_listmain_1" target="_blank" rel="noopener">풀리오 공식몰에서 보기</a>
 <a class="quiet" href="https://search.shopping.naver.com/search/all?query=%ED%92%80%EB%A6%AC%EC%98%A4%20%EC%A2%85%EC%95%84%EB%A6%AC%20%EB%A7%88%EC%82%AC%EC%A7%80%EA%B8%B0%20V3" target="_blank" rel="noopener">네이버쇼핑에서 가격 비교</a>
       </div>
-      <a class="quiet" href="/result/#a=eyJrIjoicCIsInQiOiLsl4Trp4giLCJmIjoiIiwiZCI6WzIsMCwxLDMsNCw1XSwiciI6W1syLDBdLFsyLDFdLFswLDBdXX0">결과 화면 전체 보기</a>
+      <a class="quiet" href="/result/#a=eyJrIjoicCIsInQiOiLsl4Trp4giLCJmIjoiIiwiZCI6WzIsMCwxLDMsNCw1XSwiciI6W1syLDAsIjEzMDUyNCIsIkJBREhLT1JVWWJmZ2dnZ2dnIl0sWzIsMSwiMjQxNTMwIiwiQkFESEtPUlVYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWGFkaGtvcnV5MTU4OTk5OTkiXSxbMCwwLCIzMTUyNCIsIkJBREhLT1JVWVpaWlpaWloiXV19">이 결과와 세 판 다시 보기</a>
     </div>
     <div class="sample only-f">
-      <p>예: 친구가 펜을 놓쳤는데, 인형 자리를 섞어도 다시 찾아갔어요.</p>
+      <p>예: 친구가 펜을 놓쳤는데, 인형 자리를 섞어도 다시 찾아갔어요. 둘째 판에는 조명 위에서 3초 멈췄다가 지나갔어요.</p>
       <div class="panel product">
 <img class="doll" src="/art/pen.webp" alt="" width="48" height="48" loading="lazy">
 <h2>라미 사파리 만년필</h2>
@@ -126,13 +128,13 @@ setTimeout(function () { if (!window.isReady && !window.isBroken) trouble('연�
 <a class="go" href="https://lamyshop.kr/product/list.html?cate_no=564" target="_blank" rel="noopener">라미 공식몰에서 보기</a>
 <a class="quiet" href="https://search.shopping.naver.com/search/all?query=%EB%9D%BC%EB%AF%B8%20%EC%82%AC%ED%8C%8C%EB%A6%AC%20%EB%A7%8C%EB%85%84%ED%95%84" target="_blank" rel="noopener">네이버쇼핑에서 가격 비교</a>
       </div>
-      <a class="quiet" href="/result/#a=eyJrIjoiZiIsInQiOiLsuZzqtawiLCJmIjoiIiwiZCI6WzEyLDgsOSwxMCwxMSwxM10sInIiOltbMTIsMF0sWzEyLDFdLFs4LDBdXX0">결과 화면 전체 보기</a>
+      <a class="quiet" href="/result/#a=eyJrIjoiZiIsInQiOiLsuZzqtawiLCJmIjoiIiwiZCI6WzEyLDgsOSwxMCwxMSwxM10sInIiOltbMTIsMCwiMTMwNTI0IiwiQkFESEtPUlVZYmZnZ2dnZ2ciXSxbMTIsMSwiMjQxNTMwIiwiQkFESEtPUlVYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWGFkaGtvcnV5MTU4OTk5OTkiXSxbOCwwLCIzMTUyNCIsIkJBREhLT1JVWVpaWlpaWloiXV19">이 결과와 세 판 다시 보기</a>
     </div>
     <h2>선물할 날이 멀었으면 알림만 받아 두세요</h2>
     <p>해마다 일주일 전에 뽑기방 보낼 때라고 알려 줘요.</p>
     <div id="remind"><label>선물할 날<input type="date"></label><div class="out"></div></div>
     <h2><span>AI 답 408개 중</span> <span>누구 줄 건지 먼저 물은 답은</span> <span>2개뿐이에요</span></h2>
-    <p>186개는 추천부터 하고 나서 물었고, 220개는 받는 사람에 대해 묻지 않았어요. 뽑기방은 받는 사람에게 먼저 물어요.</p>
+    <p>186개는 추천부터 하고 나서 물었고, 220개는 받는 사람에 대해 묻지 않았어요. Gemini와 네이버 AI 브리핑은 136번 답하면서 한 번도 묻지 않았어요.</p>
     <figure class="when" role="img" aria-label="되물은 말이 나온 자리. 답을 처음부터 끝까지 열 칸으로 나누면 1번째 칸 2번, 7번째 칸 2번, 8번째 칸 50번, 9번째 칸 40번, 10번째 칸 94번">
       <figcaption>되물은 말이 나온 자리</figcaption>
       <div class="bars"><i style="--h: 0.021"><b>2</b></i><i style="--h: 0.000"></i><i style="--h: 0.000"></i><i style="--h: 0.000"></i><i style="--h: 0.000"></i><i style="--h: 0.000"></i><i style="--h: 0.021"><b>2</b></i><i style="--h: 0.532"><b>50</b></i><i style="--h: 0.426"><b>40</b></i><i style="--h: 1.000"><b>94</b></i></div>
@@ -154,11 +156,12 @@ setTimeout(function () { if (!window.isReady && !window.isBroken) trouble('연�
   <div class="product" id="detail"></div>
 </dialog>
 <script src="/data.js?v=d2dd6d63"></script>
-<script src="/text.js?v=b748aa09"></script>
-<script src="/common.js?v=cf0abebc"></script>
+<script src="/text.js?v=9db90984"></script>
+<script src="/common.js?v=15ccaed8"></script>
+<script src="/tape.js?v=9b608a83"></script>
 <script src="/sound.js?v=b762c61f"></script>
-<script src="/machine.js?v=83b2fe33"></script>
-<script src="/booth.js?v=e4ab0b14"></script>
+<script src="/machine.js?v=7828c00a"></script>
+<script src="/booth.js?v=cbed6888"></script>
 <script src="/calendar.js?v=20a55b93"></script>
 <script src="/make.js?v=0154621c"></script>
 </body>

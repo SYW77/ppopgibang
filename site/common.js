@@ -80,14 +80,14 @@ function unpack(s) {
 }
 const address = (page, mode, more) => `${location.origin}/${page}/#${mode}=${pack({ k: room.kind, t: room.to, f: room.from, ...more })}`;
 const roomLink = (items) => address('play', 'r', { d: items });
-const resultLink = () => address('result', 'a', { d: room.items, r: rounds.slice(-ROUNDS).map((r) => [r.aim, r.won]) });
+const resultLink = () => address('result', 'a', { d: room.items, r: rounds.slice(-ROUNDS).map((r) => [r.aim, r.won, r.order.map((id) => room.items.indexOf(id)).join(''), packPath(r.path)]) });
 
 // 주소에서 방(mode r)이나 결과(mode a)를 읽어 room 과 rounds 에 넣는다. 없거나 잘렸으면 false.
 function readAddress(mode) {
   try {
     const o = unpack(location.hash.match(`^#${mode}=(.+)$`)[1]);
     const items = [...new Set(o.d)].filter((i) => GIFTS[i]?.kind === o.k).slice(0, MAX_DOLLS);
-    const log = mode === 'a' ? o.r.map(([aim, won]) => ({ aim, won: won ? 1 : 0 })) : [];
+    const log = mode === 'a' ? o.r.map(([aim, won, order, path]) => ({ aim, won: won ? 1 : 0, ...unpackPath(aim, order, path, items) })) : [];
     if (items.length < MIN_DOLLS || (mode === 'a' && log.length !== ROUNDS) || log.some((r) => !items.includes(r.aim))) return false;
     room = { kind: o.k, to: cleanName(o.t) || KINDS[o.k].to, from: cleanName(o.f), items };
     rounds = log;

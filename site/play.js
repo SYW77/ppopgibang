@@ -17,7 +17,7 @@ function showAsk() {
   const tell = () => share(out, { title: '뽑기방 결과', text: say(`${josa(receiver(), '이')} 노린 인형이에요.`, '내가 노린 인형이야.'), url: resultLink(), preview: '보낼 화면 미리 보기' });
   $('talk').replaceChildren(
     title('사실 이 방은', say('선물 고르는 방이에요', '선물 고르는 방이야')),
-    lead(josa(sender(), '이') + say(' 선물을 고르고 있어요. 아래 세 줄만 알려 줘도 될까요?', ' 네 선물을 고르고 있어. 아래 세 줄만 알려 줘도 될까?')),
+    lead(josa(sender(), '이') + say(' 선물을 고르고 있어요. 아래 세 줄과 집게가 움직인 모습을 보여 줘도 될까요?', ' 네 선물을 고르고 있어. 아래 세 줄이랑 집게가 움직인 모습을 보여 줘도 될까?')),
     record((id, i) => `${i + 1}판`), button('go', `${sender()}에게 알려 주기`, tell), out);
   scrollTo(0, 0);
 }

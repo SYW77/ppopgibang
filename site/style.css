@@ -19,7 +19,7 @@
 [data-kind=f] { --paper: #8CCBB5; --cabinet: #3F69A8; --on-cabinet: #FFF8EA; --off: #92A5C0; --knot: var(--yellow); --tie: #DF9F2C; }
 
 * { box-sizing: border-box; margin: 0; }
-[hidden] { display: none; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--paper);
@@ -70,7 +70,10 @@ svg { display: block; }
 .budget { font-size: 14px; }
 
 /* 파일이 안 열리거나 느릴 때 */
-#trouble { position: sticky; top: 0; z-index: 1; padding: 12px 16px; background: var(--ink); color: var(--ramie); text-align: center; }
+/* 자료를 못 받았을 때도 같은 띠로 알린다 */
+.bar { padding: 12px 16px; background: var(--ink); color: var(--ramie); text-align: center; }
+#trouble { position: sticky; top: 0; z-index: 1; }
+#stale { font-size: 14px; }
 #trouble a { white-space: nowrap; }
 #noscript { padding: 24px 16px 0; text-align: center; font-weight: 700; }
 
@@ -134,6 +137,13 @@ input::placeholder { color: #6B5B4E; opacity: 1; }
 .deck svg, .shut svg { width: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .deck .fill { fill: currentColor; }
 [aria-pressed=true] > svg .off, [aria-pressed=false] > svg .on { display: none; }
+
+/* 세 판 다시 보기 */
+.stage { position: relative; }
+.stage #pit { margin-bottom: 0; }
+.start { position: absolute; inset: 64px 0 0; margin: auto; width: 76px; height: 76px; display: grid; place-items: center; border: var(--line); border-radius: 50%; background: var(--yellow); color: var(--ink); box-shadow: 0 6px 0 var(--ink); }
+.start:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
+.start svg { width: 36px; fill: currentColor; }
 
 /* 아래 글: 묶음 안은 12, 묶음 사이는 48 */
 #desk:empty, :is([data-view=play], [data-view=lost]) footer, [data-view=ask] .booth, [data-view=lost] .booth { display: none; }
@@ -234,8 +244,37 @@ dialog form { display: block; margin: 0; }
 [data-view=result] .out { justify-content: center; }
 .answer { user-select: all; -webkit-user-select: all; }
 
+/* 받는 화면: 창이 짧은 휴대폰에서도 인형과 단추가 한눈에 들어온다 */
+@media (max-width: 899px) and (max-height: 720px) {
+  [data-view=play] main { gap: 4px; padding-top: 12px; }
+  [data-view=play] .lead { margin-top: 0; }
+  [data-view=play] .knot { width: 104px; margin-bottom: -5px; }
+  [data-view=play] .cabinet { padding: 8px; }
+  [data-view=play] #sign { height: 40px; }
+  [data-view=play] #pit { margin-bottom: 8px; }
+  [data-view=play] .keys button { height: 60px; }
+}
+/* 눕힌 휴대폰: 왼쪽에 인형, 오른쪽에 단추 */
+@media (orientation: landscape) and (max-height: 500px) {
+  :is([data-view=make], [data-view=play], [data-view=result]) main { max-width: 760px; grid-template: none; }
+  .booth { grid-area: auto; }
+  .knot { display: none; }
+  .booth .cabinet { display: grid; grid-template: auto 1fr auto / auto 1fr; gap: 12px; padding: 8px; }
+  #pit { width: calc((100vh - 84px) * 400 / 392); width: calc((100svh - 84px) * 400 / 392); margin: 0; }
+  .booth #pit { grid-row: 1 / span 3; }
+  .stage { width: fit-content; margin-inline: auto; }
+  .stage #pit { margin-top: 8px; }
+  .keys { align-self: center; }
+  .deck { margin: 0; }
+  [data-view=play] main { padding: 8px 16px; gap: 4px; }
+  [data-view=play] #talk { display: flex; align-items: baseline; gap: 12px; }
+  [data-view=play] h1 { font-size: 24px; }
+  [data-view=play] .lead { margin: 0; }
+}
 @media (max-width: 349px) {
   .budget { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+  #coins { gap: 4px; }
+  .coin { width: 16px; height: 16px; }
 }
 @media (min-width: 900px) {
   /* 왼쪽 글, 오른쪽 기계. 기계 높이가 창보다 커지지 않게 폭을 줄인다. 기계의 바깥 부분은 높이가 약 280 이다. */
