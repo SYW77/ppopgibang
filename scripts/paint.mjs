@@ -1,6 +1,7 @@
 // 인형과 뒷벽, 공유 그림, 아이콘을 그림 파일로 굽는다. 크롬이나 엣지, ffmpeg 가 있어야 한다.
 //   node scripts/paint.mjs           모두
 //   node scripts/paint.mjs cards     공유 그림과 아이콘만
+//   node scripts/paint.mjs cards parents   공유 그림 한 장만
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -46,6 +47,8 @@ const CARDS = {
   play: { title: '뽑기방이\n도착했어요', text: '집게로 딱 세 판', dolls: dolls('p') },
   result: { title: '뽑기방 결과가\n도착했어요', text: '세 판 동안 노린 인형', dolls: dolls('p') },
   asks: { title: 'AI는 선물부터\n고르고, 누군지는\n나중에 물어요', text: '선물 뽑기방', doll: 'scarf', size: 66 },
+  guess: { title: '뭘 제일\n노렸을까요?', text: '하나 찍으면 결과가 열려요', dolls: dolls('p') },
+  parents: { title: '부모님은 용돈,\nAI는 홍삼', text: '선물 뽑기방', doll: 'ginseng', size: 84 },
   ...Object.fromEntries(GIFTS.map((g) => [`gift-${g.path}`, { title: `${g.kind === 'p' ? '부모님' : '친구'} 선물로\n${g.thing}?`, text: 'AI가 가장 많이 말한 이름과 가격', doll: g.art, kind: g.kind }])),
 };
 const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', svg: 'image/svg+xml' };
@@ -62,18 +65,20 @@ async function paintCards() {
   const shot = (name, size, path) => promisify(execFile)(browser, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1', '--default-background-color=00000000',
     `--user-data-dir=${join(tmp, `profile-${name}`)}`, `--window-size=${size}`, '--virtual-time-budget=8000', `--screenshot=${join(tmp, `${name}.png`)}`, at + path]);
   mkdirSync(join(SITE, 'og'), { recursive: true });
-  const names = Object.keys(CARDS);
+  const only = process.argv[3], names = Object.keys(CARDS).filter((n) => !only || n === only);
   for (let i = 0; i < names.length; i += 4) {
     await Promise.all(names.slice(i, i + 4).map(async (n) => {
       await shot(n, '1200,630', `/card#${encodeURIComponent(JSON.stringify(CARDS[n]))}`);
       ff('-i', join(tmp, `${n}.png`), '-vf', 'crop=1200:630:0:0', '-q:v', '3', join(SITE, 'og', `${n}.jpg`));
     }));
   }
-  await shot('icon', '512,512', '/icon');
-  ff('-i', join(tmp, 'icon.png'), '-vf', 'scale=180:180:flags=lanczos', join(SITE, 'icon.png'));
-  ff('-i', join(tmp, 'icon.png'), '-vf', 'scale=32:32:flags=lanczos', join(SITE, 'favicon.ico'));
+  if (!only) {
+    await shot('icon', '512,512', '/icon');
+    ff('-i', join(tmp, 'icon.png'), '-vf', 'scale=180:180:flags=lanczos', join(SITE, 'icon.png'));
+    ff('-i', join(tmp, 'icon.png'), '-vf', 'scale=32:32:flags=lanczos', join(SITE, 'favicon.ico'));
+  }
   server.close();
-  console.log(`공유 그림 ${names.length}장과 아이콘을 그렸습니다.`);
+  console.log(`공유 그림 ${names.length}장${only ? '을' : '과 아이콘을'} 그렸습니다.`);
 }
 
 try {

@@ -8,6 +8,7 @@ import { countAsks } from './asks.mjs';
 import { ROOT, Stop, cached, download, latestWeek, readData, weekOf, writeData } from './genrank.mjs';
 import { ALL_QUESTIONS, countGifts } from './gifts.mjs';
 import { buildPages } from './pages.mjs';
+import { countParents } from './parents.mjs';
 import { refreshPrices } from './prices.mjs';
 
 const args = new Set(process.argv.slice(2));
@@ -24,14 +25,16 @@ try {
   const results = weeks.at(-1);
   const { gifts, notes } = countGifts(results, before?.gifts);
   let asks = existsSync(join(ROOT, 'data', 'asks.json')) ? readData('asks') : null;
-  for (const w of weeks) asks = countAsks(w, asks);
+  let parents = readData('parents');
+  for (const w of weeks) { asks = countAsks(w, asks); parents = countParents(w, parents); }
   const prices = refreshPrices(results, readData('prices'));
   const at = asks.weeks.flatMap((w) => w.at);
   if (at.filter((x) => x > 50).length < at.length * 0.9) notes.push('답의 앞쪽에서 되물은 답이 열에 하나를 넘었습니다. "누구 줄 건지는 나중에 물어요"와 "먼저 물은 답은 몇 개뿐"이라는 제목이 아직 맞는지 pages.mjs 의 HEADLINE 과 askFirst 를 확인해 주세요.');
 
-  // 세 가지를 모두 만든 다음에 한꺼번에 쓴다. 하나라도 실패하면 지난 자료가 그대로 남는다.
+  // 모두 만든 다음에 한꺼번에 쓴다. 하나라도 실패하면 지난 자료가 그대로 남는다.
   writeData('gifts', { week: weekOf(results), gifts });
   writeData('asks', asks);
+  writeData('parents', parents);
   writeData('prices', prices);
   console.log(`${weekOf(results)} 주 자료로 페이지 ${buildPages()}개를 만들었습니다.`);
   for (const n of notes) console.log(`${process.env.GITHUB_ACTIONS ? '::warning::' : '확인: '}${n}`);

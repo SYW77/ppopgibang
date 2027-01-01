@@ -1,14 +1,14 @@
 // 만들기 화면(/). 제목과 고르는 칸은 처음 받는 HTML 에 있고(text.js 의 makerHtml), 여기서는 움직임을 단다.
 const giftsOf = (kind) => GIFTS.filter((g) => g.kind === kind);
-const newRoom = (kind) => ({ kind, to: KINDS[kind].to, from: '', budget: Infinity, items: giftsOf(kind).slice(0, MAX_DOLLS).map((g) => g.id) });
+const newRoom = (kind) => ({ kind, to: KINDS[kind].to, from: '', budget: Infinity, guesses: [], tag: '', items: giftsOf(kind).slice(0, MAX_DOLLS).map((g) => g.id) });
 const drafts = { p: newRoom('p'), f: newRoom('f') };
 
 function showMake() {
   rounds = [];
   enter('make');
   $('kinds').innerHTML = kindsHtml(room.kind);
-  $('maker').innerHTML = makerHtml(room.kind, GIFTS, PRICES);
-  const maker = $('maker'), out = maker.querySelector('.out'), form = maker.querySelector('form');
+  $('maker').innerHTML = makerHtml(room.kind, GIFTS, PRICES, DATA.says);
+  const maker = $('maker'), out = maker.querySelector('.out'), form = maker.querySelector('form'), bet = maker.querySelector('.bet');
   const dolls = [...maker.querySelectorAll('.list li')].map((li) => ({ id: Number(li.dataset.id), check: li.querySelector('.check'), item: li.querySelector('.item'), note: li.querySelector('.alert') }));
   const budgets = [...maker.querySelectorAll('.budget button')];
 
@@ -27,14 +27,25 @@ function showMake() {
       note.textContent = lowest(PRICES[id]) > room.budget ? '예산 초과' : '';
     }
     for (const b of budgets) b.setAttribute('aria-pressed', Number(b.value) === room.budget);
-    maker.querySelector('.picked').replaceChildren(...room.items.map(doll));
+  };
+  // 방이 바뀌면 아까 보낸 방이 아니다
+  const renew = () => { room.tag = ''; out.replaceChildren(); drawCoins(); };
+  const markBet = () => { for (const b of bet.querySelectorAll('button')) b.setAttribute('aria-pressed', Number(b.value) === room.guesses[0]?.id); };
+  const drawBet = () => { bet.innerHTML = betHtml(receiver(), room.kind, room.items, GIFTS, DATA.says); markBet(); };
+  bet.onclick = (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    room.guesses = b.getAttribute('aria-pressed') === 'true' ? [] : [{ name: '', id: Number(b.value) }];
+    markBet();
+    renew();
   };
   const change = (items) => {
     room.items = items;
+    room.guesses = room.guesses.filter((g) => items.includes(g.id));
     rounds = [];
     paint();
-    drawCoins();
-    out.replaceChildren();
+    drawBet();
+    renew();
     fill(true);
   };
   const toggle = (id, note) => {
@@ -58,23 +69,37 @@ function showMake() {
   }
   for (const b of budgets) b.onclick = () => setBudget(Number(b.value));
 
-  const named = () => { $('who').textContent = receiver(); remind($('remind')); };
+  const named = () => { $('who').textContent = receiver(); drawBet(); remind($('remind')); };
   for (const key of ['to', 'from']) {
     const input = form.elements[key];
     input.value = room[key];
     input.oninput = () => {
       room[key] = cleanName(input.value) || (key === 'to' ? KINDS[room.kind].to : '');
       named();
-      out.replaceChildren();
-      drawCoins();
+      renew();
     };
   }
-  form.onsubmit = (e) => { e.preventDefault(); shareRoom(out, room.items); };
+  form.onsubmit = (e) => { e.preventDefault(); shareRoom(out, room); };
 
   named();
   paint();
   drawCoins();
   fill(true);
+}
+
+// 전에 보낸 방. 이 기기에 적어 둔 것만 보인다.
+function showRooms() {
+  const box = $('rooms'), list = rooms.list();
+  box.hidden = !list.length;
+  box.replaceChildren(el('h2', {}, '보낸 뽑기방'), el('ul', { class: 'panel list' }, ...list.map((r) => {
+    const id = r.aims?.[0] ?? r.items[0], now = costText(PRICES[id]), day = new Date(r.at);
+    const again = button('item', '주소 다시 보내기', () => shareRoom(out, r)), out = el('div', { class: 'out' });
+    return el('li', {}, doll(id), el('div', {},
+      el('div', {}, el('b', {}, r.kind === 'f' ? nick(r.to) : r.to), el('span', { class: 'right' }, `${dayText(day)}에 보냄`)),
+      el('div', { class: 'small' }, r.aims ? el('a', { class: 'item', href: r.result }, `${josa(r.aims.map((i) => GIFTS[i].thing).join(', '), '을')} 노렸어요`) : '결과 기다리는 중',
+        r.aims ? null : again, button('item', '지우기', () => { rooms.drop(r.tag); showRooms(); })),
+      r.cost && r.cost !== now ? el('div', { class: 'small' }, `AI가 말한 가격: 그때 ${r.cost}, 지금 ${now}`) : null, out));
+  })));
 }
 
 // 선물 페이지에서 "이 인형 넣어 뽑기방 보내기"로 오면 그 인형을 첫 번째로 넣는다
@@ -86,3 +111,4 @@ function route() {
 }
 addEventListener('hashchange', route);
 route();
+showRooms();

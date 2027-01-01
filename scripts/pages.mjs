@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import { ROOT, readData } from './genrank.mjs';
+import { SURVEY } from './parents.mjs';
 import { nameOf } from './prices.mjs';
 
 // 공개 주소. 받는 사람도 보는 주소라 "선물"이나 gift 를 넣지 않는다.
@@ -16,8 +17,8 @@ const STALE_DAYS = 11; // 새 주는 이레마다 나온다. 나흘 넘게 늦�
 
 const text = vm.createContext({});
 for (const f of ['text.js', 'tape.js']) vm.runInContext(readFileSync(join(SITE, f), 'utf8'), text);
-const { esc, question, weekName, hits, productHtml, lowest, costText, kindsHtml, makerHtml, dateHtml } = text;
-const [KINDS, MAX_DOLLS, HOME_X, slotX, pauseText] = vm.runInContext('[KINDS, MAX_DOLLS, HOME_X, slotX, pauseText]', text); // const 는 text 에 붙지 않는다
+const { esc, josa, question, linkTo, weekName, hits, productHtml, lowest, costText, kindsHtml, makerHtml, dateHtml, verdict, aiPick, aiWhy, versusHtml, versusText } = text;
+const [KINDS, pauseText] = vm.runInContext('[KINDS, pauseText]', text); // const 는 text 에 붙지 않는다
 
 // 파일 내용이 바뀌면 주소도 바뀌어, 브라우저가 옛 파일과 새 파일을 섞어 쓰지 않는다.
 const asset = (file) => `/${file}?v=${createHash('sha1').update(readFileSync(join(SITE, file))).digest('hex').slice(0, 8)}`;
@@ -42,6 +43,7 @@ setTimeout(function () { if (!window.isReady && !window.isBroken) trouble('연�
 </script>`;
 
 const BOOTH = `<section class="booth" aria-label="인형뽑기 기계">
+    <noscript><p id="noscript">기계는 자바스크립트를 켜야 움직여요.</p></noscript>
     <svg class="knot" viewBox="0 0 200 64" aria-hidden="true">
       <g>
         <path d="M100 46C78 8 36-2 22 12 10 26 44 46 100 50Z"/>
@@ -73,9 +75,20 @@ const DIALOG = `<dialog id="dialog" aria-label="상품 정보">
   <div class="product" id="detail"></div>
 </dialog>`;
 
+// 새 주 자료가 늦으면 맨 위에 띠를 하나 붙인다
+const staleScript = (week) => `<script>
+if (Date.now() - Date.parse('${week}') > ${STALE_DAYS} * 864e5) {
+  var late = document.createElement('p');
+  late.className = 'bar small';
+  late.textContent = 'GenRank에서 새 주 자료를 아직 받지 못했어요. 지금 보이는 가격과 횟수는 ${weekName(week)} 것이에요.';
+  document.body.prepend(late);
+}
+</script>
+`;
+
 const h1 = (...parts) => `<h1>${parts.map((p) => `<span>${p}</span>`).join(' ')}</h1>`;
 
-function page({ path, title, desc, image, alt, view = 'doc', kind = 'p', body, after = '', source = true, privacy = false, js = [] }, week) {
+function page({ path, title, desc, image, alt, view = 'doc', kind = 'p', body, after = '', source = true, privacy = '', js = [] }, week) {
   const url = HOME + path;
   return `<!DOCTYPE html>
 <html lang="ko">
@@ -107,17 +120,13 @@ ${js.length ? GUARD + '\n' : ''}<link rel="preconnect" href="https://fonts.googl
 <link rel="stylesheet" href="${asset('style.css')}">
 </head>
 <body data-view="${view}" data-kind="${kind}">
-${source ? `<p class="bar" id="stale" role="status" hidden>GenRank에서 새 주 자료를 아직 받지 못했어요. 지금 보이는 가격과 횟수는 ${weekName(week)} 것이에요.</p>
-<script>if (Date.now() - Date.parse('${week}') > ${STALE_DAYS} * 864e5) document.getElementById('stale').hidden = false;</script>
-` : ''}${js.length ? `<div class="bar" id="trouble" role="alert" hidden><span></span> <a href="">다시 불러오기</a></div>
-<noscript><p id="noscript">이 화면은 자바스크립트를 켜야 움직여요.</p></noscript>
-` : ''}<main>
+<main>
   ${body}
 </main>
 <footer>
-  ${[source && `출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · ${long(week)} 측정`, privacy && '이름과 결과는 주소에만 담기고 서버에 저장하지 않아요'].filter(Boolean).join('<br>\n  ')}
+  ${[source && `출처: <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">GenRank.com</a> · ${long(week)} 측정`, privacy].filter(Boolean).join('<br>\n  ')}
 </footer>
-${after}${js.map((f) => `<script src="${asset(f)}"></script>`).join('\n')}
+${after}${js.length ? '<div class="bar" id="trouble" role="alert" hidden><span></span> <a href="">다시 불러오기</a></div>\n' : ''}${source ? staleScript(week) : ''}${js.map((f) => `<script src="${asset(f)}"></script>`).join('\n')}
 </body>
 </html>
 `;
@@ -153,71 +162,116 @@ const askChart = (n) => {
 
 const shelf = (gifts, cls = '') => `<ul class="shelf${cls}">${gifts.map((g) => `<li><a href="/gift/${g.path}/">${doll(g)}${esc(g.thing)}</a>${hits(g)}</li>`).join('')}</ul>`;
 
-// 첫 화면에 보여 주는 결과의 예. 한 번 놓치고 다시 찾아간 인형이다. 이름과 세 판만 예이고 가격과 횟수는 실제 자료다.
-const SAMPLE = { p: 2, f: 12 };
-// 예로 만든 세 판: 인형이 놓인 차례, 집게가 들르는 자리와 멈추는 시간(한 칸 0.12초), 뽑았는지. 차례의 0 이 위의 인형이다.
-const SAMPLE_ROUNDS = [['130524', [[2, 5]], 0], ['241530', [[1, 25], [5, 4]], 1], ['31524', [[1, 6]], 0]];
-function samplePath(n, stops) {
-  const path = [HOME_X];
-  for (const [slot, wait] of stops) {
-    const to = slotX(slot, n);
-    while (path.at(-1) !== to) path.push(Math.min(to, path.at(-1) + 18));
-    path.push(...Array(wait).fill(to));
-  }
-  return text.packPath(path);
-}
-function sample(kind, gifts, prices) {
-  const items = gifts.filter((g) => g.kind === kind).slice(0, MAX_DOLLS).map((g) => g.id);
-  const g = gifts[SAMPLE[kind]], to = KINDS[kind].to;
-  const put = [...new Set([g.id, ...items])].slice(0, MAX_DOLLS);
-  const log = SAMPLE_ROUNDS.map(([order, stops, won]) => [put[order[stops.at(-1)[0]]], won, order, samplePath(order.length, stops)]);
-  const pause = text.longestPause(log.map(([aim, , order, path]) => ({ aim, ...text.unpackPath(aim, order, path, put) })));
-  const code = Buffer.from(JSON.stringify({ k: kind, t: to, f: '', d: put, r: log })).toString('base64url');
+// 첫 화면에 보여 주는 결과의 예. data/sample.json 은 이 기계에서 실제로 한 세 판이고, 결과 화면과 같은 코드로 읽는다.
+function sample(kind, gifts, prices, says) {
+  const { d, g: guess, r } = readData('sample')[kind], to = KINDS[kind].to;
+  const rounds = r.map(([aim, won, order, path]) => ({ aim, won, ...text.unpackPath(aim, order, path, d) }));
+  const { rank: [{ id }], head, why } = verdict(rounds, gifts, to), pause = text.longestPause(rounds), ai = aiPick(kind, d, gifts, says);
+  const cells = [['AI', ai], ['나', guess], [to, id]];
+  const code = Buffer.from(JSON.stringify({ k: kind, t: to, f: '', g: [['', guess]], d, r })).toString('base64url');
   return `<div class="sample only-${kind}">
-      <p>예: ${text.josa(to, '이')} ${text.josa(g.thing, '을')} 놓쳤는데, 인형 자리를 섞어도 다시 찾아갔어요. ${pauseText(pause, gifts[pause.id].thing)}</p>
-      <div class="panel product">
-${doll(g)}
-${productHtml(g, prices[g.id])}
+      <div class="card">
+        ${versusHtml(cells, gifts)}
+        <h3>${head.map((p) => `<span>${esc(p)}</span>`).join(' ')}</h3>
+        <p>${versusText(cells)} ${why}${pause ? ` ${pauseText(pause, gifts[pause.id].thing)}` : ''}</p>
+        <ol class="turns">${rounds.map((x, i) => `<li>${i + 1}판 <b>${esc(gifts[x.aim].thing)}</b> ${x.won ? '뽑았어요' : '놓쳤어요'}</li>`).join('')}</ol>
       </div>
-      <a class="quiet" href="/result/#a=${code}">이 결과와 세 판 다시 보기</a>
+      <a class="plain" href="/result/#a=${code}">이 세 판 다시 보기</a>
+      <p class="small">${aiWhy(gifts[ai], says)}</p>
+      <div class="panel product">
+${productHtml(gifts[id], prices[id])}
+      </div>
     </div>`;
 }
 
-function home(gifts, prices, asks, week) {
+/* ---------- 부모님이 받고 싶은 것과 AI 가 권한 것 ---------- */
+
+function parentNumbers({ slug, ask, weeks }) {
+  const sum = (f) => weeks.reduce((n, w) => n + f(w), 0);
+  const dolls = Object.fromEntries(Object.keys(weeks[0].dolls).map((id) => [id, sum((w) => w.dolls[id])]));
+  return { slug, ask, weeks: weeks.length, from: weeks[0].week, to: weeks.at(-1).week, of: sum((w) => w.of), food: sum((w) => w.food), cash: sum((w) => w.cash), late: sum((w) => w.late), last: weeks.at(-1), dolls };
+}
+const wantHead = (s) => ['부모님이 받고 싶은 1위는 용돈인데,', `AI 답 ${s.of}개 중 ${s.dolls[0]}개는`, '홍삼을 권했어요'];
+const wantText = (s) => `용돈을 말한 답은 ${s.cash}개예요.${s.late === s.cash ? ' 그것도 모두 답의 뒤쪽 절반에서 덧붙인 말이었어요.' : ''}`;
+function wantChart(s) {
+  const rows = [['용돈', SURVEY.cash, (s.cash / s.of) * 100], ['건강식품', SURVEY.food, (s.food / s.of) * 100]];
+  return `<figure class="want">
+      <figcaption>받고 싶다는 부모님과, 권한 AI 답</figcaption>
+      ${rows.map(([name, parents, ai]) => `<dl><dt>${name}</dt>${[['부모님', parents], ['AI', ai]].map(([who, v], i) => `<dd><span>${who}</span><i class="${i ? 'ai' : ''}" style="--part: ${v.toFixed(1)}%"></i><b>${Math.round(v)}%</b></dd>`).join('')}</dl>`).join('\n      ')}
+    </figure>`;
+}
+const wantSource = (s) => `부모님: ${linkTo(SURVEY.url, `${SURVEY.by} 조사`)}(${SURVEY.when}, 20~60대 2,000명, 여러 개 고름). AI: “${question(s.slug, s.ask)}”에 ${s.weeks}주 동안 나온 답 ${s.of}개(${weekName(s.from)}부터 ${weekName(s.to)}까지).`;
+
+function parentsPage(parents, gifts) {
+  const s = parentNumbers(parents), dolls = gifts.filter((g) => g.kind === 'p').sort((a, b) => s.dolls[b.id] - s.dolls[a.id]);
+  const bar = (n, of) => `<i style="--part: ${((n / of) * 100).toFixed(1)}%"></i>${of}번 중 ${n}번`;
+  return {
+    path: '/parents/', title: `부모님은 용돈을 받고 싶은데 AI는 홍삼을 권해요 | ${NAME}`, image: 'parents',
+    desc: `“${s.ask}”에 나온 AI 답 ${s.of}개 중 ${s.dolls[0]}개가 홍삼을 말했어요. ${wantText(s)} 부모님이 받고 싶은 선물 1위는 용돈(${SURVEY.cash}%)이에요.`,
+    body: `<section id="talk">
+    <a class="quiet" href="/">${NAME}</a>
+    ${h1('부모님은 용돈,', 'AI는 홍삼')}
+    <p class="lead">AI 답 ${s.of}개 중 ${s.dolls[0]}개가 홍삼을 말했어요. ${wantText(s)}</p>
+    ${wantChart(s)}
+    <p class="small">${wantSource(s)}</p>
+    <p>우리 엄마는 어느 쪽일까요? 뽑기방에서는 AI가 홍삼을 찍고, 나도 하나 찍고, 엄마가 세 판 동안 무엇을 노리는지 봐요.</p>
+    <a class="go" href="/">뽑기방 만들기</a>
+  </section>
+
+  <section id="desk">
+    <h2>같은 질문에 AI가 말한 선물</h2>
+    <ul class="asks">${dolls.map((g) => `<li><span>${esc(g.thing)}</span>${bar(s.dolls[g.id], s.of)}</li>`).join('')}</ul>
+    <h2>주마다 나온 답</h2>
+    <table><tr><th>주</th><th>AI 답</th><th>홍삼</th><th>용돈</th></tr>${[...parents.weeks].reverse().map((w) => `<tr><td>${weekName(w.week)}</td><td>${w.of}</td><td>${w.dolls[0]}</td><td>${w.cash}</td></tr>`).join('')}</table>
+    <h2>어떻게 셌나요</h2>
+    <p>답에 홍삼이나 정관장이 나오면 홍삼, 용돈이나 현금이 나오면 용돈을 말한 답으로 셌어요. 출처로 단 글의 제목은 뺐어요. GenRank 답을 직접 센 자체 계산이에요.</p>
+    <p>조사는 받고 싶은 것을 물었고 AI 답은 권한 것이라, 두 퍼센트를 바로 빼거나 나눌 수는 없어요. AI 답에 많이 나온다고 더 좋은 선물인 것도 아니에요.</p>
+    <p><a class="quiet" href="/asks/">${HEADLINE}</a></p>
+  </section>`,
+  };
+}
+
+function home(gifts, prices, asks, says, week) {
   const n = askNumbers(asks), [q] = asks.questions;
   return {
-    path: '/', title: `${NAME}: “아무거나”라는 엄마에게 보내는 인형뽑기 세 판`, image: 'home', view: 'make', privacy: true,
-    desc: 'AI가 추천한 선물이 인형으로 든 뽑기방을 부모님이나 친구에게 보내세요. 세 판이면 무엇을 갖고 싶어 하는지 알 수 있어요.',
+    path: '/', title: `${NAME}: “아무거나”라는 엄마에게 보내는 인형뽑기 세 판`, image: 'home', view: 'make', privacy: '보낸 방은 이 기기에만 적어 두고, 서버에는 아무것도 저장하지 않아요',
+    desc: 'AI가 추천한 선물이 인형으로 든 뽑기방을 부모님이나 친구에게 보내세요. 뭘 노릴지 먼저 찍어 두면, 세 판 뒤에 AI와 나 중에 누가 맞혔는지 나와요.',
     body: `<section id="talk">
+    <div id="rooms" hidden></div>
     <div id="kinds">${kindsHtml('p')}</div>
     <h1><span>“아무거나”라는</span> <span><span id="who">엄마</span>에게</span> <span>선물 뽑기방을</span></h1>
     <p class="lead">AI가 추천한 선물이 인형으로 들어 있어요. 세 판이면 뭘 갖고 싶은지, 어디서 망설였는지 보여요.</p>
-    <div id="maker">${makerHtml('p', gifts, prices)}</div>
+    <div id="maker">${makerHtml('p', gifts, prices, says)}</div>
   </section>
 
   ${BOOTH}
 
   <section id="desk">
     <h2>이런 결과가 와요</h2>
-    ${Object.keys(KINDS).map((k) => sample(k, gifts, prices)).join('\n    ')}
+    <p>이름은 예이고, 세 판은 이 기계에서 실제로 했어요.</p>
+    ${Object.keys(KINDS).map((k) => sample(k, gifts, prices, says)).join('\n    ')}
+    <h2 class="only-p">${wantHead(says).map((p) => `<span>${p}</span>`).join(' ')}</h2>
+    <p class="only-p">${wantText(says)} 가장 최근인 ${weekName(says.to)}에는 ${says.last.of}개 중 ${says.last.dolls[0]}개가 홍삼을, ${says.last.cash}개가 용돈을 말했어요.</p>
+    <div class="only-p">${wantChart(says)}</div>
+    <p class="small only-p">${wantSource(says)} <a href="/parents/">어떻게 셌나요</a></p>
+    <h2 class="only-f">${askFirst(n).map((p) => `<span>${p}</span>`).join(' ')}</h2>
+    <p class="only-f">${askRest(n)}${askNever(n)}</p>
+    <div class="only-f">${askChart(n)}</div>
+    <p class="small only-f">“${question(q.slug, q.ask)}” 같은 GenRank 선물 질문 ${asks.questions.length}개의 답을 셌어요(${weekName(n.from)}부터 ${weekName(n.to)}까지). <a href="/asks/">어떻게 셌나요</a></p>
     <h2>선물할 날이 멀었으면 알림만 받아 두세요</h2>
     <p>해마다 일주일 전에 뽑기방 보낼 때라고 알려 줘요.</p>
     <div id="remind">${dateHtml()}</div>
-    <h2>${askFirst(n).map((p) => `<span>${p}</span>`).join(' ')}</h2>
-    <p>${askRest(n)}${askNever(n)}</p>
-    ${askChart(n)}
-    <p class="small">“${question(q.slug, q.ask)}” 같은 GenRank 선물 질문 ${asks.questions.length}개의 답을 셌어요(${weekName(n.from)}부터 ${weekName(n.to)}까지). <a href="/asks/">어떻게 셌나요</a></p>
     <h2>인형이 된 선물</h2>
     ${Object.keys(KINDS).map((k) => shelf(gifts.filter((g) => g.kind === k), ` only-${k}`)).join('\n    ')}
     <p class="small">인형마다 GenRank 질문 하나에서 가장 많이 나온 이름을 썼어요. 숫자는 ${weekName(week)}까지 4주 동안 물은 횟수와 나온 횟수이고, 누르면 그 질문이 열려요.</p>
   </section>`,
-    after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'tape.js', 'sound.js', 'machine.js', 'booth.js', 'calendar.js', 'make.js'],
+    after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'rooms.js', 'tape.js', 'sound.js', 'machine.js', 'booth.js', 'calendar.js', 'make.js'],
   };
 }
 
 // 받는 사람이 여는 주소. 카카오톡 미리보기에 이 제목과 그림이 나오므로 선물 이야기를 하지 않는다.
 const play = {
-  path: '/play/', title: '뽑기방이 도착했어요', image: 'play', view: 'play', privacy: true,
+  path: '/play/', title: '뽑기방이 도착했어요', image: 'play', view: 'play',
   source: false, // 이 화면에는 GenRank 숫자가 없다. 출처를 적으면 게임 중에 선물 이야기가 샌다
   desc: '집게로 인형을 뽑아 보세요. 딱 세 판이에요.',
   body: `<section id="talk">
@@ -230,15 +284,27 @@ const play = {
 };
 
 const result = {
-  path: '/result/', title: '뽑기방 결과가 도착했어요', image: 'result', view: 'result', privacy: true,
-  desc: '세 판 동안 어떤 인형을 노렸는지 열어 보세요.',
+  path: '/result/', title: '뽑기방 결과가 도착했어요', image: 'result', view: 'result', privacy: '이름과 결과는 주소에만 담기고 서버에 저장하지 않아요',
+  desc: '세 판 동안 어떤 인형을 노렸는지, AI와 보낸 사람 중에 누가 맞혔는지 열어 보세요.',
   body: `<section id="talk">
     ${h1('뽑기방 결과')}
-    <p class="lead">받는 사람이 세 판 동안 노린 인형과, AI가 그 선물에 대해 말한 가격을 보여 줘요.</p>
+    <p class="lead">받는 사람이 세 판 동안 노린 인형과, AI와 보낸 사람 중에 누가 맞혔는지 보여 줘요.</p>
   </section>
 
   <section id="desk"></section>`,
-  after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'tape.js', 'machine.js', 'calendar.js', 'result.js'],
+  after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'rooms.js', 'tape.js', 'machine.js', 'calendar.js', 'result.js'],
+};
+
+// 결과를 가리고 먼저 맞혀 보게 하는 주소. 카카오톡 미리보기가 결과와 달라야 해서 따로 둔다. 움직임은 결과 화면과 같다.
+const guess = {
+  ...result, path: '/guess/', title: '뭘 제일 노렸을지 맞혀 보세요', image: 'guess', view: 'quiz',
+  desc: '인형뽑기 세 판을 하고 갔어요. 하나 찍으면 결과가 열려요.',
+  body: `<section id="talk">
+    ${h1('뭘 제일', '노렸을까요?')}
+    <p class="lead">받는 사람이 세 판 동안 제일 노린 인형을 하나 찍으면 결과가 열려요. AI가 찍은 것과 나란히 나와요.</p>
+  </section>
+
+  <section id="desk"></section>`,
 };
 
 function giftPage(g, price, gifts) {
@@ -305,13 +371,13 @@ const lost = {
 };
 
 export function buildPages() {
-  const { week, gifts } = readData('gifts'), asks = readData('asks');
+  const { week, gifts } = readData('gifts'), asks = readData('asks'), parents = readData('parents'), says = parentNumbers(parents);
   const prices = readData('prices').map((p) => ({ ...p, said: p.said.map(({ ai, ...s }) => ({ ...s, by: nameOf(ai) })), why: p.why && (({ ai, ...w }) => ({ ...w, by: nameOf(ai) }))(p.why) }));
   const lines = (list) => list.map((x) => '    ' + JSON.stringify(x)).join(',\n');
-  writeFileSync(join(SITE, 'data.js'), `// scripts/pages.mjs 가 data/ 의 자료로 만든 파일. 직접 고치지 않는다.\nconst DATA = {\n  gifts: [\n${lines(gifts)},\n  ],\n  prices: [\n${lines(prices)},\n  ],\n};\n`);
+  writeFileSync(join(SITE, 'data.js'), `// scripts/pages.mjs 가 data/ 의 자료로 만든 파일. 직접 고치지 않는다.\nconst DATA = {\n  gifts: [\n${lines(gifts)},\n  ],\n  prices: [\n${lines(prices)},\n  ],\n  says: ${JSON.stringify(says)},\n};\n`);
 
-  const open = [home(gifts, prices, asks, week), asksPage(asks), ...gifts.map((g) => giftPage(g, prices[g.id], gifts))];
-  const all = [...open, play, result, lost];
+  const open = [home(gifts, prices, asks, says, week), parentsPage(parents, gifts), asksPage(asks), ...gifts.map((g) => giftPage(g, prices[g.id], gifts))];
+  const all = [...open, play, result, guess, lost];
   for (const p of all) {
     const file = join(SITE, p.path.endsWith('/') ? `${p.path}index.html` : p.path);
     mkdirSync(dirname(file), { recursive: true });

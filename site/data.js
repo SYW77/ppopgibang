@@ -36,4 +36,5 @@ const DATA = {
     {"id":14,"item":"송월 스마일 타월 3입 선물세트","said":[{"price":"27,900원대","won":27900,"slug":"home-bedding-transactional-towel","week":"2026-12-27","by":"구글 AI 개요"}],"why":{"text":"스마일 포인트 디자인이라 무난한 집들이 선물로 적합합니다","slug":"home-bedding-transactional-towel","week":"2026-12-27","by":"구글 AI 개요"},"shop":{"name":"컬리","url":"https://www.kurly.com/goods/5114650"}},
     {"id":15,"item":"오리온 종합선물세트","said":[],"why":{"text":"초코파이, 포카칩, 꼬북칩, 홈런볼, 예스 등 국민 과자들로 알차게 구성되어 있습니다","slug":"snack-gift-set-brands","week":"2026-12-27","by":"Gemini"}},
   ],
+  says: {"slug":"products-best-general-2","ask":"부모님 선물로 인기 있는 브랜드 추천해 줘","weeks":10,"from":"2026-10-25","to":"2026-12-27","of":72,"food":71,"cash":15,"late":15,"last":{"week":"2026-12-27","of":6,"food":6,"cash":2,"late":2,"dolls":{"0":6,"1":5,"2":2,"3":0,"4":3,"5":0,"6":3,"7":0}},"dolls":{"0":71,"1":50,"2":28,"3":0,"4":45,"5":1,"6":18,"7":0}},
 };

@@ -64,9 +64,22 @@ export async function download(slugs) {
 
 export const weekOf = (results) => results.map((r) => r.week_start).sort().at(-1);
 
+// 질문 하나의 지난 주 답. 그 주에 재지 않은 질문이면 건너뛴다.
+export async function measuredWeeks() {
+  const { body } = await request('/runs?weeks=26');
+  return [...new Set(body.runs.filter((r) => r.status === 'completed').map((r) => r.week_start))].sort();
+}
+export async function downloadWeek(name, slug, week) {
+  const got = await request(`/questions/${slug}/results?week=${week}`).catch((e) => { if (e.message.includes('WEEK_NOT_MEASURED')) return null; throw e; });
+  if (!got) return;
+  mkdirSync(CACHE, { recursive: true });
+  writeFileSync(join(CACHE, `${name}-${week}.json`), JSON.stringify(got.body));
+}
+export const cachedWeeks = (name) => (existsSync(CACHE) ? readdirSync(CACHE) : []).filter((f) => new RegExp(`^${name}-\\d{4}-\\d\\d-\\d\\d\\.json$`).test(f)).sort().map((f) => JSON.parse(readFileSync(join(CACHE, f), 'utf8')));
+
 // 저장해 둔 응답. 오래된 주부터.
 export function cached() {
-  const files = existsSync(CACHE) ? readdirSync(CACHE).filter((f) => /^answers-\d{4}-\d\d-\d\d\.json$/.test(f)).sort() : [];
-  if (!files.length) throw new Stop('저장해 둔 응답이 없습니다. 먼저 --force 로 받아 주세요.');
-  return files.map((f) => JSON.parse(readFileSync(join(CACHE, f), 'utf8')).results);
+  const weeks = cachedWeeks('answers');
+  if (!weeks.length) throw new Stop('저장해 둔 응답이 없습니다. 먼저 --force 로 받아 주세요.');
+  return weeks.map((w) => w.results);
 }

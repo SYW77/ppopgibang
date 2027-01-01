@@ -4,10 +4,12 @@ const GIFTS = DATA.gifts;
 const PRICES = DATA.prices;
 const ROUNDS = 3;
 const MIN_DOLLS = 3;
+const MAX_GUESSES = 5;
 const $ = (id) => document.getElementById(id);
 
 let view = document.body.dataset.view;
-let room = { kind: 'p', to: '엄마', from: '', items: [] };
+// guesses: 미리 찍은 사람과 인형. 이름이 비어 있으면 보낸 사람이다. tag: 보낸 방을 다시 알아보는 표(rooms.js)
+let room = { kind: 'p', to: '엄마', from: '', items: [], guesses: [], tag: '' };
 let rounds = [];
 
 function enter(name) {
@@ -78,18 +80,20 @@ function unpack(s) {
   const bin = atob(s.replace(/-/g, '+').replace(/_/g, '/'));
   return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0))));
 }
-const address = (page, mode, more) => `${location.origin}/${page}/#${mode}=${pack({ k: room.kind, t: room.to, f: room.from, ...more })}`;
-const roomLink = (items) => address('play', 'r', { d: items });
-const resultLink = () => address('result', 'a', { d: room.items, r: rounds.slice(-ROUNDS).map((r) => [r.aim, r.won, r.order.map((id) => room.items.indexOf(id)).join(''), packPath(r.path)]) });
+const address = (page, mode, r, more) => `${location.origin}/${page}/#${mode}=${pack({ k: r.kind, t: r.to, f: r.from, n: r.tag || undefined, g: r.guesses.length ? r.guesses.map((g) => [g.name, g.id]) : undefined, d: r.items, ...more })}`;
+const roomLink = (r) => address('play', 'r', r);
+// mode a 는 결과(/result/), q 는 결과를 가리고 먼저 맞혀 보게 하는 주소(/guess/)
+const resultLink = (mode = 'a') => address(mode === 'q' ? 'guess' : 'result', mode, room, { r: rounds.slice(-ROUNDS).map((r) => [r.aim, r.won, ...(r.path ? [r.order.map((id) => room.items.indexOf(id)).join(''), r.packed || packPath(r.path)] : [])]) });
 
-// 주소에서 방(mode r)이나 결과(mode a)를 읽어 room 과 rounds 에 넣는다. 없거나 잘렸으면 false.
+// 주소에서 방(mode r)이나 결과(mode a, q)를 읽어 room 과 rounds 에 넣는다. 없거나 잘렸으면 false.
 function readAddress(mode) {
   try {
     const o = unpack(location.hash.match(`^#${mode}=(.+)$`)[1]);
     const items = [...new Set(o.d)].filter((i) => GIFTS[i]?.kind === o.k).slice(0, MAX_DOLLS);
-    const log = mode === 'a' ? o.r.map(([aim, won, order, path]) => ({ aim, won: won ? 1 : 0, ...unpackPath(aim, order, path, items) })) : [];
-    if (items.length < MIN_DOLLS || (mode === 'a' && log.length !== ROUNDS) || log.some((r) => !items.includes(r.aim))) return false;
-    room = { kind: o.k, to: cleanName(o.t) || KINDS[o.k].to, from: cleanName(o.f), items };
+    const log = mode === 'r' ? [] : o.r.map(([aim, won, order, path]) => ({ aim, won: won ? 1 : 0, packed: path, ...unpackPath(aim, order, path, items) }));
+    if (items.length < MIN_DOLLS || (mode !== 'r' && log.length !== ROUNDS) || log.some((r) => !items.includes(r.aim))) return false;
+    const guesses = (o.g || []).filter(([, id]) => items.includes(id)).slice(0, MAX_GUESSES).map(([name, id]) => ({ name: cleanName(name), id }));
+    room = { kind: o.k, to: cleanName(o.t) || KINDS[o.k].to, from: cleanName(o.f), items, guesses, tag: /^[a-z\d]{1,12}$/.test(o.n) ? o.n : '' };
     rounds = log;
     return true;
   } catch { return false; }
@@ -122,8 +126,10 @@ async function share(box, { title, text, url, preview }) {
   }
   await copy();
 }
-// 받는 사람에게 가는 글과 제목에는 선물 이야기를 넣지 않는다.
-function shareRoom(box, items, again) {
+// 받는 사람에게 가는 글과 제목에는 선물 이야기를 넣지 않는다. 보낸 방은 이 기기에 적어 둔다.
+function shareRoom(box, r, again) {
+  r.tag ||= Math.random().toString(36).slice(2, 10);
+  rooms.put(r);
   const text = [room.from && josa(sender(), '이'), again ? '한 번 더 보낸' : room.from && '보낸', room.kind === 'f' ? '뽑기방이야. 세 판만 하고 가.' : '뽑기방이에요. 세 판 하고 가세요.'];
-  return share(box, { title: '뽑기방', text: text.filter(Boolean).join(' '), url: roomLink(items), preview: '받는 화면 미리 보기' });
+  return share(box, { title: '뽑기방', text: text.filter(Boolean).join(' '), url: roomLink(r), preview: '받는 화면 미리 보기' });
 }
