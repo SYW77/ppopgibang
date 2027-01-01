@@ -12,11 +12,11 @@ import { nameOf } from './prices.mjs';
 const HOME = process.env.SITE_URL || 'https://ppopgibang.pages.dev';
 const SITE = join(ROOT, 'site');
 const NAME = '선물 뽑기방';
-const KIND = { p: '부모님', f: '친구' };
 
 const text = vm.createContext({});
 vm.runInContext(readFileSync(join(SITE, 'text.js'), 'utf8'), text);
-const { esc, question, weekName, hitText, productHtml, lowest, costText } = text;
+const { esc, question, weekName, hits, productHtml, lowest, costText, kindsHtml, makerHtml, dateHtml } = text;
+const [KINDS, MAX_DOLLS] = vm.runInContext('[KINDS, MAX_DOLLS]', text); // const 는 text 에 붙지 않는다
 
 // 파일 내용이 바뀌면 주소도 바뀌어, 브라우저가 옛 파일과 새 파일을 섞어 쓰지 않는다.
 const asset = (file) => `/${file}?v=${createHash('sha1').update(readFileSync(join(SITE, file))).digest('hex').slice(0, 8)}`;
@@ -126,10 +126,12 @@ function askNumbers(asks) {
   const at = asks.weeks.flatMap((w) => w.at);
   const bars = Array(10).fill(0);
   for (const x of at) bars[Math.min(9, Math.floor(x / 10))] += 1;
-  return { bars, asked: at.length, late: at.filter((x) => x > 50).length, of: asks.weeks.reduce((n, w) => n + w.of, 0), from: asks.weeks[0].week, to: asks.weeks.at(-1).week, weeks: asks.weeks.length };
+  return { bars, asked: at.length, late: at.filter((x) => x > 50).length, first: at.filter((x) => x <= 50).length, of: asks.weeks.reduce((n, w) => n + w.of, 0), from: asks.weeks[0].week, to: asks.weeks.at(-1).week, weeks: asks.weeks.length };
 }
 const HEADLINE = 'AI는 선물부터 고르고, 누구 줄 건지는 나중에 물어요';
-const askText = (n) => `${n.weeks}주 동안 받는 사람에 대해 되물은 AI 답 ${n.asked}개 중 ${n.late}개가 추천부터 하고 나서 물었어요.`;
+const askFirst = (n) => [`AI 답 ${n.of}개 중`, '누구 줄 건지 먼저 물은 답은', n.first ? `${n.first}개뿐이에요` : '하나도 없어요'];
+const askRest = (n) => `${n.late}개는 추천부터 하고 나서 물었고, ${n.of - n.asked}개는 받는 사람에 대해 묻지 않았어요.`;
+const askText = (n) => `선물을 물은 ${askFirst(n).join(' ')}. ${askRest(n)}`;
 const askChart = (n) => {
   const max = Math.max(...n.bars);
   return `<figure class="when" role="img" aria-label="되물은 말이 나온 자리. 답을 처음부터 끝까지 열 칸으로 나누면 ${n.bars.map((v, i) => v && `${i + 1}번째 칸 ${v}번`).filter(Boolean).join(', ')}">
@@ -141,35 +143,55 @@ const askChart = (n) => {
 
 /* ---------- 페이지들 ---------- */
 
-const shelf = (gifts, cls = '') => `<ul class="shelf${cls}">${gifts.map((g) => `<li><a href="/gift/${g.path}/">${doll(g)}${esc(g.thing)}</a></li>`).join('')}</ul>`;
+const shelf = (gifts, cls = '') => `<ul class="shelf${cls}">${gifts.map((g) => `<li><a href="/gift/${g.path}/">${doll(g)}${esc(g.thing)}</a>${hits(g)}</li>`).join('')}</ul>`;
 
-function home(gifts, asks, week) {
-  const n = askNumbers(asks);
+// 첫 화면에 보여 주는 결과의 예. 한 번 놓치고 다시 찾아간 인형이다. 이름만 예이고 가격과 횟수는 실제 자료다.
+const SAMPLE = { p: 2, f: 12 };
+function sample(kind, gifts, prices) {
+  const items = gifts.filter((g) => g.kind === kind).slice(0, MAX_DOLLS).map((g) => g.id);
+  const g = gifts[SAMPLE[kind]], other = items.find((i) => i !== g.id), to = KINDS[kind].to;
+  const code = Buffer.from(JSON.stringify({ k: kind, t: to, f: '', d: [...new Set([g.id, ...items])].slice(0, MAX_DOLLS), r: [[g.id, 0], [g.id, 1], [other, 0]] })).toString('base64url');
+  return `<div class="sample only-${kind}">
+      <p>예: ${text.josa(to, '이')} ${text.josa(g.thing, '을')} 놓쳤는데, 인형 자리를 섞어도 다시 찾아갔어요.</p>
+      <div class="panel product">
+${doll(g)}
+${productHtml(g, prices[g.id])}
+      </div>
+      <a class="quiet" href="/result/#a=${code}">결과 화면 전체 보기</a>
+    </div>`;
+}
+
+function home(gifts, prices, asks, week) {
+  const n = askNumbers(asks), [q] = asks.questions;
   return {
     path: '/', title: `${NAME}: “아무거나”라는 엄마에게 보내는 인형뽑기 세 판`, image: 'home', view: 'make', privacy: true,
     desc: 'AI가 추천한 선물이 인형으로 든 뽑기방을 부모님이나 친구에게 보내세요. 세 판이면 무엇을 갖고 싶어 하는지 알 수 있어요.',
     body: `<section id="talk">
-    <div id="kinds"></div>
+    <div id="kinds">${kindsHtml('p')}</div>
     <h1><span>“아무거나”라는</span> <span><span id="who">엄마</span>에게</span> <span>선물 뽑기방을</span></h1>
     <p class="lead">AI가 추천한 선물이 인형으로 들어 있어요. 세 판이면 뭘 갖고 싶은지 보여요.</p>
-    <div id="maker"></div>
+    <div id="maker">${makerHtml('p', gifts, prices)}</div>
   </section>
 
   ${BOOTH}
 
   <section id="desk">
-    <h2>${HEADLINE.split(/(?<=,) /).map((p) => `<span>${p}</span>`).join(' ')}</h2>
-    <p>${askText(n)} 뽑기방은 받는 사람에게 먼저 물어요.</p>
+    <h2>이런 결과가 와요</h2>
+    ${Object.keys(KINDS).map((k) => sample(k, gifts, prices)).join('\n    ')}
+    <h2>선물할 날이 멀었으면 알림만 받아 두세요</h2>
+    <p>해마다 일주일 전에 뽑기방 보낼 때라고 알려 줘요.</p>
+    <div id="remind">${dateHtml()}</div>
+    <h2>${askFirst(n).map((p) => `<span>${p}</span>`).join(' ')}</h2>
+    <p>${askRest(n)} 뽑기방은 받는 사람에게 먼저 물어요.</p>
     ${askChart(n)}
-    <p class="small">${weekName(n.from)}부터 ${weekName(n.to)}까지 ${linkTo('https://www.genrank.com/ko-kr', 'GenRank')} 답 ${n.of}개. <a href="/asks/">어떻게 셌나요</a></p>
+    <p class="small">“${question(q.slug, q.ask)}” 같은 GenRank 선물 질문 ${asks.questions.length}개의 답을 셌어요(${weekName(n.from)}부터 ${weekName(n.to)}까지). <a href="/asks/">어떻게 셌나요</a></p>
     <h2>인형이 된 선물</h2>
-    ${Object.keys(KIND).map((k) => shelf(gifts.filter((g) => g.kind === k), ` only-${k}`)).join('\n    ')}
-    <p class="small">인형마다 ${linkTo('https://www.genrank.com/ko-kr', 'GenRank')} 질문 하나에서 가장 많이 나온 이름을 썼어요. ${weekName(week)}까지 4주 동안 셌어요.</p>
+    ${Object.keys(KINDS).map((k) => shelf(gifts.filter((g) => g.kind === k), ` only-${k}`)).join('\n    ')}
+    <p class="small">인형마다 GenRank 질문 하나에서 가장 많이 나온 이름을 썼어요. 숫자는 ${weekName(week)}까지 4주 동안 물은 횟수와 나온 횟수이고, 누르면 그 질문이 열려요.</p>
   </section>`,
-    after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'sound.js', 'machine.js', 'booth.js', 'make.js'],
+    after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'sound.js', 'machine.js', 'booth.js', 'calendar.js', 'make.js'],
   };
 }
-const linkTo = (url, t, cls) => text.linkTo(url, t, cls);
 
 // 받는 사람이 여는 주소. 카카오톡 미리보기에 이 제목과 그림이 나오므로 선물 이야기를 하지 않는다.
 const play = {
@@ -194,11 +216,11 @@ const result = {
   </section>
 
   <section id="desk"></section>`,
-  after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'result.js'],
+  after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'calendar.js', 'result.js'],
 };
 
 function giftPage(g, price, gifts) {
-  const who = KIND[g.kind], low = lowest(price);
+  const who = KINDS[g.kind].label, low = lowest(price);
   return {
     path: `/gift/${g.path}/`, title: `${who} 선물로 ${g.thing}? AI가 가장 많이 말한 ${g.short} | ${NAME}`, image: `gift-${g.path}`, view: 'gift', kind: g.kind,
     alt: `${g.thing} 모양 인형`,
@@ -223,10 +245,10 @@ ${productHtml(g, price)}
 }
 
 function asksPage(asks) {
-  const n = askNumbers(asks), last = asks.weeks.at(-1), first = n.asked - n.late;
+  const n = askNumbers(asks), last = asks.weeks.at(-1);
   return {
     path: '/asks/', title: `${HEADLINE} | ${NAME}`, image: 'asks',
-    desc: `${askText(n)} 선물 질문 ${asks.questions.length}개에 AI 여섯 곳이 답한 것을 GenRank.com 자료로 셌어요.`,
+    desc: `${askText(n)} GenRank 선물 질문 ${asks.questions.length}개를 셌어요.`,
     body: `<section id="talk">
     <a class="quiet" href="/">${NAME}</a>
     ${h1('AI는 선물부터 고르고,', '누구 줄 건지는', '나중에 물어요')}
@@ -242,7 +264,7 @@ function asksPage(asks) {
     <ul class="asks">${asks.models.map((m) => `<li><span>${esc(m.label)}</span><i style="--part: ${((m.asked / m.of) * 100).toFixed(1)}%"></i>${m.of}번 중 ${m.asked}번</li>`).join('')}</ul>
     <h2>어떻게 셌나요</h2>
     <p>관계, 나이, 취향처럼 받는 사람에 대해 알려 달라는 말이 있으면 되물은 답으로 셌어요. 예산만 물은 답은 뺐어요.</p>
-    <p>그 말이 답의 뒤쪽 절반에 있으면 나중에 물은 것으로 셌어요. 앞에서 물은 답은 ${first}개였어요.</p>
+    <p>그 말이 답의 뒤쪽 절반에 있으면 나중에 물은 것으로 셌어요. 앞에서 물은 답은 ${n.first}개였어요.</p>
     <p>${weekName(n.from)}부터 ${weekName(n.to)}까지 나온 답 ${n.of}개를 규칙으로 센 자체 계산이에요. 답한 AI: ${asks.models.map((m) => esc(m.name)).join(', ')}.</p>
     <h2>센 질문 ${asks.questions.length}개</h2>
     <ul class="plainlist">${asks.questions.map((q) => `<li>${question(q.slug, q.ask)}</li>`).join('')}</ul>
@@ -265,7 +287,7 @@ export function buildPages() {
   const lines = (list) => list.map((x) => '    ' + JSON.stringify(x)).join(',\n');
   writeFileSync(join(SITE, 'data.js'), `// scripts/pages.mjs 가 data/ 의 자료로 만든 파일. 직접 고치지 않는다.\nconst DATA = {\n  gifts: [\n${lines(gifts)},\n  ],\n  prices: [\n${lines(prices)},\n  ],\n};\n`);
 
-  const open = [home(gifts, asks, week), asksPage(asks), ...gifts.map((g) => giftPage(g, prices[g.id], gifts))];
+  const open = [home(gifts, prices, asks, week), asksPage(asks), ...gifts.map((g) => giftPage(g, prices[g.id], gifts))];
   const all = [...open, play, result, lost];
   for (const p of all) {
     const file = join(SITE, p.path.endsWith('/') ? `${p.path}index.html` : p.path);

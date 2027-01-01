@@ -27,7 +27,7 @@ try {
   for (const w of weeks) asks = countAsks(w, asks);
   const prices = refreshPrices(results, readData('prices'));
   const at = asks.weeks.flatMap((w) => w.at);
-  if (at.filter((x) => x > 50).length < at.length * 0.9) notes.push('답의 앞쪽에서 되물은 답이 열에 하나를 넘었습니다. "누구 줄 건지는 나중에 물어요"라는 제목이 아직 맞는지 pages.mjs 의 HEADLINE 을 확인해 주세요.');
+  if (at.filter((x) => x > 50).length < at.length * 0.9) notes.push('답의 앞쪽에서 되물은 답이 열에 하나를 넘었습니다. "누구 줄 건지는 나중에 물어요"와 "먼저 물은 답은 몇 개뿐"이라는 제목이 아직 맞는지 pages.mjs 의 HEADLINE 과 askFirst 를 확인해 주세요.');
 
   // 세 가지를 모두 만든 다음에 한꺼번에 쓴다. 하나라도 실패하면 지난 자료가 그대로 남는다.
   writeData('gifts', { week: weekOf(results), gifts });

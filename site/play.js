@@ -3,7 +3,7 @@ function showPlay() {
   enter('play');
   const name = room.kind === 'f' && isNick(room.to) ? josa(room.to, '아') : room.to;
   $('talk').replaceChildren(
-    title(`${josa(sender(), '이')} 보낸`, '뽑기방'),
+    title(room.from ? `${josa(sender(), '이')} 보낸` : '나에게 온', '뽑기방'),
     lead(`${name}, 갖고 싶은 걸로 세 판 뽑아 ${say('보세요', '봐')}.`));
   machine.enabled = true;
   drawCoins();

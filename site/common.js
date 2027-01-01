@@ -4,14 +4,7 @@ const GIFTS = DATA.gifts;
 const PRICES = DATA.prices;
 const ROUNDS = 3;
 const MIN_DOLLS = 3;
-const MAX_DOLLS = 6;
 const $ = (id) => document.getElementById(id);
-
-// 받는 사람에 따라 기계 안의 인형, 색, 받는 화면의 말투가 달라진다.
-const KINDS = {
-  p: { label: '부모님', to: '엄마', theme: '#F5BE41', budgets: [100000, 200000, 300000] },
-  f: { label: '친구', to: '친구', theme: '#8CCBB5', budgets: [30000, 50000, 100000] },
-};
 
 let view = document.body.dataset.view;
 let room = { kind: 'p', to: '엄마', from: '', items: [] };
@@ -87,7 +80,7 @@ function unpack(s) {
 }
 const address = (page, mode, more) => `${location.origin}/${page}/#${mode}=${pack({ k: room.kind, t: room.to, f: room.from, ...more })}`;
 const roomLink = (items) => address('play', 'r', { d: items });
-const resultLink = () => address('result', 'a', { d: room.items, r: rounds.map((r) => [r.aim, r.won]) });
+const resultLink = () => address('result', 'a', { d: room.items, r: rounds.slice(-ROUNDS).map((r) => [r.aim, r.won]) });
 
 // 주소에서 방(mode r)이나 결과(mode a)를 읽어 room 과 rounds 에 넣는다. 없거나 잘렸으면 false.
 function readAddress(mode) {
@@ -130,4 +123,7 @@ async function share(box, { title, text, url, preview }) {
   await copy();
 }
 // 받는 사람에게 가는 글과 제목에는 선물 이야기를 넣지 않는다.
-const shareRoom = (box, items, polite, plain) => share(box, { title: '뽑기방', text: josa(sender(), '이') + (room.kind === 'f' ? plain : polite), url: roomLink(items), preview: '받는 화면 미리 보기' });
+function shareRoom(box, items, again) {
+  const text = [room.from && josa(sender(), '이'), again ? '한 번 더 보낸' : room.from && '보낸', room.kind === 'f' ? '뽑기방이야. 세 판만 하고 가.' : '뽑기방이에요. 세 판 하고 가세요.'];
+  return share(box, { title: '뽑기방', text: text.filter(Boolean).join(' '), url: roomLink(items), preview: '받는 화면 미리 보기' });
+}

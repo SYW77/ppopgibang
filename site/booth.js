@@ -31,7 +31,8 @@ function fill(refill) {
 
 function drawCoins() {
   if (view === 'make') {
-    $('coins').replaceChildren(rounds.length ? `방금 ${josa(GIFTS[rounds.at(-1).aim].thing, '을')} 노렸죠?` : '연습은 몇 번이든');
+    $('coins').replaceChildren(rounds.length >= ROUNDS ? link(resultLink(), '내 세 판 결과 보기')
+      : rounds.length ? `${josa(GIFTS[rounds.at(-1).aim].thing, '을')} 노렸네요. ${ROUNDS - rounds.length}판 더!` : '세 판 해 보면 결과가 나와요');
     return;
   }
   const left = ROUNDS - rounds.length;
