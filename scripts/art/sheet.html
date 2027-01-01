@@ -1,8 +1,8 @@
 <!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:transparent}svg{display:block}</style><body></body>
 <script src="shapes.js"></script><script src="felt.js"></script>
 <script>
-const names = Object.keys(DOLL_ART), room = location.hash === '#room';
+const names = Object.keys(DOLL_ART), rows = Math.ceil(names.length / 4), room = location.hash === '#room';
 document.body.innerHTML = room
   ? `<svg width="1000" height="980" viewBox="0 0 400 392"><defs>${FELT_DEFS}${WALL_DEFS}</defs>${feltRoom()}</svg>`
-  : `<svg width="1440" height="1440" viewBox="0 0 320 320"><defs>${FELT_DEFS}</defs>${names.map((n, i) => `<svg x="${(i % 4) * 80}" y="${Math.floor(i / 4) * 80}" width="80" height="80" viewBox="0 0 80 80" overflow="hidden">${feltDoll(n)}</svg>`).join('')}</svg>`;
+  : `<svg width="1440" height="${rows * 360}" viewBox="0 0 320 ${rows * 80}"><defs>${FELT_DEFS}</defs>${names.map((n, i) => `<svg x="${(i % 4) * 80}" y="${Math.floor(i / 4) * 80}" width="80" height="80" viewBox="0 0 80 80" overflow="hidden">${feltDoll(n)}</svg>`).join('')}</svg>`;
 </script>

@@ -3,6 +3,8 @@
 // pick:  이 질문에 가장 많이 나온 이름(API 가 준 이름). 답 원문에서 그 물건으로 나온 것을 확인했다.
 //        다른 이름이 가장 많이 나온 주에는 숫자를 바꾸지 않고, 확인하라는 말을 남긴다.
 // short: 화면에 쓰는 짧은 이름. 없으면 pick 을 그대로 쓴다.
+// at:    화면에 놓는 차례. 없으면 id 차례
+// told:  GenRank 가 이름으로 세지 않는 것이라 답 원문에서 센다(parents.mjs). 가장 많이 나온 이름이라서가 아니라, 부모님이 받고 싶은 1위라서 넣었다.
 // key:   답 원문에서 그 상품을 찾는 말. 새 주의 가격을 읽을 때 쓴다(price-rule.mjs).
 export const GIFTS = [
   { id: 0, kind: 'p', art: 'ginseng', path: 'red-ginseng', thing: '홍삼', slug: 'products-best-general-2', pick: '정관장 (KGC인삼공사 브랜드)', short: '정관장', key: /에브리타임 밸런스 30포/ },
@@ -21,6 +23,7 @@ export const GIFTS = [
   { id: 13, kind: 'f', art: 'phones', path: 'headphones', thing: '헤드폰', slug: 'electronics-best-general', pick: '소니 WH-1000XM6', key: /WH-1000XM6/ },
   { id: 14, kind: 'f', art: 'towel', path: 'towels', thing: '수건', slug: 'home-bedding-transactional-towel', pick: '송월타월 집들이 스마일 타월 3입 선물세트', short: '송월 스마일 타월', key: /스마일 타[월올] 3입/ },
   { id: 15, kind: 'f', art: 'snack', path: 'snack-box', thing: '과자 세트', slug: 'snack-gift-set-brands', pick: '오리온', key: /오리온 종합\s?선물/ },
+  { id: 16, kind: 'p', art: 'envelope', path: 'pocket-money', thing: '용돈', slug: 'products-best-general-2', pick: '용돈', at: 2.5, told: true },
 ];
 
 // "선물"을 직접 물은 질문. 답이 받는 사람에 대해 되묻는지 셀 때 쓴다(asks.mjs).
@@ -54,10 +57,17 @@ function tally(result) {
   };
 }
 
+// 답 원문에서 센 것도 다른 인형처럼 최근 4주를 더한다.
+function tellTally(parents, id) {
+  const last = parents.weeks.slice(-4), sum = (f) => last.reduce((n, w) => n + f(w), 0);
+  return { of: sum((w) => w.of), hit: sum((w) => w.dolls[id]), week: last.at(-1).week };
+}
+
 // before: 지난번에 만든 목록. 새 숫자를 쓸 수 없는 선물은 지난 숫자를 그 주 이름과 함께 그대로 둔다.
-export function countGifts(results, before) {
+export function countGifts(results, before, parents) {
   const notes = [];
-  const gifts = GIFTS.map(({ id, kind, art, path, thing, slug, pick, short = pick }) => {
+  const gifts = GIFTS.map(({ id, kind, art, path, thing, slug, pick, short = pick, at, told }) => {
+    if (told) return { id, kind, art, path, thing, slug, ask: parents.ask, short, ...tellTally(parents, id), at, told };
     const r = results.find((x) => x.question.slug === slug);
     const { of, list } = r ? tally(r) : { list: [] };
     if (list[0]?.name === pick) return { id, kind, art, path, thing, slug, ask: r.question.text, short, hit: list[0].hit, of, week: r.week_start };

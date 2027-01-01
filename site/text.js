@@ -8,6 +8,9 @@ const KINDS = {
 const MAX_DOLLS = 6;
 const TIMES = ['', '한', '두', '세'];
 
+// 화면에 놓는 차례대로. 앞의 여섯이 처음부터 기계에 들어간다.
+function giftsOf(kind, gifts) { return gifts.filter((g) => g.kind === kind).sort((a, b) => (a.at ?? a.id) - (b.at ?? b.id)); }
+
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 
 function batchim(word) {
@@ -25,10 +28,11 @@ function weekName(iso) { const [, m, d] = iso.split('-').map(Number); return `${
 function linkTo(url, text, cls) { return `<a${cls ? ` class="${cls}"` : ''} href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>`; }
 function question(slug, text) { return linkTo('https://www.genrank.com/ko-kr/q/' + slug, text); }
 
-// 가장 싼 값(원). AI 답에 가격이 없으면 null
-function lowest(p) { return p.said.length ? Math.min(...p.said.map((s) => s.won)) : null; }
+// 가장 싼 값(원). AI 답에 가격이 없으면 null. 용돈(any)은 예산만큼 넣으니 어느 예산에나 들어간다
+function lowest(p) { return p.any ? 0 : p.said.length ? Math.min(...p.said.map((s) => s.won)) : null; }
 // 목록에 한 줄로 쓰는 가격. 답마다 다르면 가장 싼 값에 "~"를 붙인다. "2만~4만 원대"는 "2만 원대~".
 function costText(p) {
+  if (p.any) return '예산만큼';
   if (!p.said.length) return '가격 모름';
   const low = p.said.find((s) => s.won === lowest(p)).price;
   return p.said.every((s) => s.won === lowest(p)) ? low : `${low.replace(/^\d+구 /, '').replace(/~\d+만/, '')}~`;
@@ -42,10 +46,10 @@ function hitText(g) { return `“${question(g.slug, g.ask)}”라고 4주 동안
 function productHtml(g, p) {
   const q = encodeURIComponent(p.item);
   // 네이버쇼핑에는 와인이 나오지 않아서 와인은 일반 검색으로 보낸다
-  const search = p.web ? ['https://search.naver.com/search.naver?query=' + q, '파는 곳 찾기'] : ['https://search.shopping.naver.com/search/all?query=' + q, '네이버쇼핑에서 가격 비교'];
+  const search = p.web ? ['https://search.naver.com/search.naver?query=' + q, '파는 곳 찾기'] : ['https://search.shopping.naver.com/search/all?query=' + q, `네이버쇼핑에서 ${p.any ? '봉투 보기' : '가격 비교'}`];
   const shops = p.shop ? [[p.shop.url, `${p.shop.name}에서 보기`], search] : [search];
   return `<h2>${esc(p.item)}</h2>
-${p.said.length ? `<ul class="said" aria-label="AI가 말한 가격">${p.said.map((s) => `<li>${question(s.slug, `${s.by}, ${weekName(s.week)}`)}<b>${esc(s.price)}</b></li>`).join('')}</ul>` : '<p>AI 답에 가격이 없어요.</p>'}
+${p.said.length ? `<ul class="said" aria-label="AI가 말한 가격">${p.said.map((s) => `<li>${question(s.slug, `${s.by}, ${weekName(s.week)}`)}<b>${esc(s.price)}</b></li>`).join('')}</ul>` : `<p>${p.any ? '금액은 정한 예산만큼 넣으면 돼요.' : 'AI 답에 가격이 없어요.'}</p>`}
 ${p.why ? `<p class="why">“${esc(p.why.text)}” ${question(p.why.slug, `${p.why.by}, ${weekName(p.why.week)}`)}</p>` : ''}
 <p class="small">${hitText(g)}${p.said.length ? ' 가격은 AI 답에 적힌 값이라 지금과 다를 수 있어요.' : ''}</p>
 ${shops.map(([url, text], i) => linkTo(url, text, i ? 'quiet' : 'go')).join('\n')}`;
@@ -63,7 +67,7 @@ function verdict(rounds, gifts, who) {
     e.score += rounds.length - i + (before.length && before.every((p) => !p.won) ? 2 : 0);
     tally.set(r.aim, e);
   });
-  const rank = [...tally.values()].sort((a, b) => b.score - a.score);
+  const rank = [...tally.values()].sort((a, b) => b.score - a.score || b.n - a.n);
   // 첫 판에 뽑은 인형은 기계에서 빠진다. 그 뒤에 여러 번 노린 인형은 두 번째로 갖고 싶은 것이다.
   const [first] = rounds;
   if (first.won) rank.sort((a, b) => (b.id === first.aim) - (a.id === first.aim));
@@ -75,9 +79,9 @@ function verdict(rounds, gifts, who) {
       why: '첫 판에 바로 뽑았어요. ' + (rest.length === 1 ? `그다음엔 ${josa(thing(rest[0]), '을')} 두 번 노렸어요.` : `그다음은 ${rest.map(thing).join(', ')} 순서로 노렸어요.`) };
   }
   if (top.n > 1) {
-    const missed = rounds.filter((r) => r.aim === top.id && !r.won).length;
+    const missed = rounds.filter((r) => r.aim === top.id).slice(0, -1).filter((r) => !r.won).length; // 놓친 뒤에 또 찾아간 것만
     return { rank, sure: true, head: [josa(who, '은'), josa(thing(top), '을'), `${TIMES[top.n]} 번 노렸어요`],
-      why: missed ? `${TIMES[Math.min(missed, top.n - 1)]} 번 놓치고 인형 자리를 섞었는데도 다시 찾아갔어요.` : '뽑고 나서도 다시 찾아갔어요.' };
+      why: missed ? `${TIMES[missed]} 번 놓치고 인형 자리를 섞었는데도 다시 찾아갔어요.` : '뽑고 나서도 다시 찾아갔어요.' };
   }
   return { rank, sure: false, head: [josa(who, '이'), '아직 하나로', '못 정했어요'],
     why: '세 판 모두 다른 인형을 노렸어요. 이 셋만 넣어 한 번 더 보내 보세요.' };
@@ -120,14 +124,15 @@ function betHtml(who, kind, ids, gifts, says) {
 
 /* ---------- 만들기 화면의 고르는 칸. 처음 받는 HTML 에 들어 있고, 움직임은 make.js 가 단다 ---------- */
 
-function dollHtml(g) { return `<img class="doll" src="/art/${g.art}.webp" alt="" width="48" height="48" draggable="false">`; }
+// later: 처음에는 보이지 않는 그림이라 나중에 받는다
+function dollHtml(g, later) { return `<img${later ? ' loading="lazy"' : ''} class="doll" src="/art/${g.art}.webp" alt="" width="48" height="48" draggable="false">`; }
 
 function kindsHtml(kind) {
   return `<div class="seg" role="group" aria-label="누구에게 보내나요">${Object.entries(KINDS).map(([k, { label }]) => `<button type="button" value="${k}" aria-pressed="${k === kind}">${label}</button>`).join('')}</div>`;
 }
 
 function makerHtml(kind, gifts, prices, says) {
-  const mine = gifts.filter((g) => g.kind === kind), { to, budgets } = KINDS[kind];
+  const mine = giftsOf(kind, gifts), { to, budgets } = KINDS[kind];
   return `<form>
   <div class="seg budget" role="group" aria-label="선물 예산">${budgets.map((won) => `<button type="button" value="${won}" aria-pressed="false">${won / 10000}만 원까지</button>`).join('')}<button type="button" value="Infinity" aria-pressed="true">상관없음</button></div>
   <div class="bet" role="group" aria-labelledby="bet">
@@ -136,9 +141,9 @@ function makerHtml(kind, gifts, prices, says) {
   <details class="pick">
     <summary>인형 바꾸기</summary>
     <ul class="panel list">
-${mine.map((g, i) => `      <li data-id="${g.id}"><button type="button" class="check" aria-pressed="${i < MAX_DOLLS}" aria-label="${esc(g.thing)} 넣기"></button>${dollHtml(g)}<div><b>${esc(g.thing)}</b><span class="right">${costText(prices[g.id])}</span><button type="button" class="item">${esc(prices[g.id].item)}</button>${hits(g)}<span class="alert"></span></div></li>`).join('\n')}
+${mine.map((g, i) => `      <li data-id="${g.id}"><button type="button" class="check" aria-pressed="${i < MAX_DOLLS}" aria-label="${esc(g.thing)} 넣기"></button>${dollHtml(g, true)}<div><b>${esc(g.thing)}</b><span class="right">${costText(prices[g.id])}</span><button type="button" class="item">${esc(prices[g.id].item)}</button>${hits(g)}<span class="alert"></span></div></li>`).join('\n')}
     </ul>
-    <p class="small">AI 여섯 곳이 가장 많이 말한 이름과, AI가 말한 가격이에요(${weekName(mine[0].week)}). “24번 중 19번”은 24번 물어 19번 나왔다는 뜻이고, 누르면 GenRank 질문이 열려요. 품질이나 판매 순위가 아니에요. 받는 사람에게는 가격이 보이지 않아요.</p>
+    <p class="small">AI 여섯 곳이 가장 많이 말한 이름과, AI가 말한 가격이에요(${weekName(mine[0].week)}). “24번 중 19번”은 24번 물어 19번 나왔다는 뜻이고, 누르면 GenRank 질문이 열려요. 품질이나 판매 순위가 아니에요.${kind === 'p' ? ' 용돈은 부모님이 받고 싶은 1위라서 넣었어요.' : ''} 받는 사람에게는 가격이 보이지 않아요.</p>
   </details>
   <p class="small" id="short" role="status"></p>
   <label>받는 사람<input name="to" value="${to}" maxlength="8" autocomplete="off"></label>

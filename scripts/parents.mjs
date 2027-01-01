@@ -11,12 +11,12 @@ const SLUG = 'products-best-general-2';
 // 부모님이 받고 싶다고 답한 선물. 전국 20~60대 2,000명, 복수 응답.
 export const SURVEY = { by: '롯데멤버스', when: '2025년 5월', cash: 70.8, food: 22.1, url: 'https://bravo.etoday.co.kr/view/atc_view/16296' };
 
+const CASH = /용돈|현금/;
 // 인형(gifts.mjs 의 id)마다 답에서 찾는 말
 const DOLLS = {
-  0: /홍삼|정관장/, 1: /화장품|설화수|스킨케어/, 2: /종아리|(발|다리) ?마사지/, 3: /와인/, 4: /스카프|머플러/, 5: /양갱/, 6: /목[·, ]{0,2}어깨/, 7: /내의|내복/,
+  0: /홍삼|정관장/, 1: /화장품|설화수|스킨케어/, 2: /종아리|(발|다리) ?마사지/, 3: /와인/, 4: /스카프|머플러/, 5: /양갱/, 6: /목[·, ]{0,2}어깨/, 7: /내의|내복/, 16: CASH,
 };
 const FOOD = /홍삼|정관장|건강식품|건강기능식품|영양제/;
-const CASH = /용돈|현금/;
 const plain = (t) => t.replace(/\(?\[[^\]]*\]\([^)]*\)\)?/g, '').replace(/^\[\d+\].*$/gm, ''); // 출처 주소와 제목은 답이 아니다
 
 function countWeek(result, onCash) {

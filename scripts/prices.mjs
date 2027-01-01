@@ -12,6 +12,7 @@ const FIRST = '2026-12-27'; // 표를 고른 주
 
 // said: [AI, 화면에 쓸 가격, 가장 싼 값(원), 답 원문, 질문(없으면 선물 질문), 주(없으면 FIRST)]
 // why:  [AI, 답 원문 그대로, 질문, 주]
+// any:  값이 정해져 있지 않다. 보내는 사람이 금액을 정한다.
 // shop: 그 AI 답이 참고한 페이지 가운데 그 상품이나 브랜드의 판매 페이지. 없으면 쇼핑 검색으로 보낸다.
 const TABLE = {
   0: { item: '정관장 에브리타임 밸런스 30포',
@@ -70,6 +71,8 @@ const TABLE = {
     shop: ['컬리', 'https://www.kurly.com/goods/5114650'] },
   15: { item: '오리온 종합선물세트', said: [],
     why: ['gemini', '초코파이, 포카칩, 꼬북칩, 홈런볼, 예스 등 국민 과자들로 알차게 구성되어 있습니다'] },
+  16: { item: '용돈 봉투', any: true, said: [],
+    why: ['gpt', '요즘 설문에서도 부모님 선물로는 현금 선호가 가장 높게 나타났어요', null, '2026-12-13'] },
 };
 
 const flat = (s) => String(s || '').replace(/\*\*/g, '').replace(/\\~/g, '~').replace(/[‘’]/g, "'").replace(/\s+/g, ' ');
@@ -91,7 +94,7 @@ function build(weeks) {
     const said = t.said.map(([ai, price, won, text, slug, week]) => ({ price, won, ...find(g, ai, text, slug, week) }));
     const why = t.why && { text: flat(t.why[1]), ...find(g, ...t.why) };
     if (t.shop && !cited.some((u) => (t.shop[2] ? u.includes(t.shop[2]) : u === t.shop[1]))) wrong.push(`${g.thing}: AI 가 참고한 페이지 목록에 ${t.shop[1]} 이(가) 없습니다.`);
-    return { id: g.id, item: t.item, said, why, shop: t.shop && { name: t.shop[0], url: t.shop[1] }, web: t.search === 'web' || undefined };
+    return { id: g.id, item: t.item, said, why, shop: t.shop && { name: t.shop[0], url: t.shop[1] }, web: t.search === 'web' || undefined, any: t.any };
   });
   if (wrong.length) throw new Stop(`data/prices.json 을 바꾸지 않았습니다.\n${wrong.join('\n')}`);
   return rows;

@@ -381,5 +381,17 @@
    "slug": "snack-gift-set-brands",
    "week": "2026-12-27"
   }
+ },
+ {
+  "id": 16,
+  "item": "용돈 봉투",
+  "said": [],
+  "why": {
+   "text": "요즘 설문에서도 부모님 선물로는 현금 선호가 가장 높게 나타났어요",
+   "ai": "openai/gpt-6-luna",
+   "slug": "products-best-general-2",
+   "week": "2026-12-13"
+  },
+  "any": true
  }
 ]

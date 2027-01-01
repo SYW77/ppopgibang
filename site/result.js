@@ -67,7 +67,7 @@ function showResult(mine) {
   const source = el('p', { class: 'small' });
   source.innerHTML = aiWhy(GIFTS[ai], DATA.says);
   $('talk').replaceChildren(...[
-    top, title(...head), lead(sure ? `${versusText(cells)} ${why}` : why), sure && source, sure && panel, resend, out].filter(Boolean));
+    top, title(...head), lead(sure ? `${versusText(cells)} ${why}` : why + (next.guesses.length ? ' 누가 맞혔는지는 그때 가려요.' : '')), sure && source, sure && panel, resend, out].filter(Boolean));
   rooms.done(room.tag, aims, location.pathname + location.hash, costText(PRICES[aims[0]]));
 
   // AI 가 "받는 분이 어떤 분인가요?" 하고 되물을 때 붙여 넣을 답. 이름은 넣지 않는다.

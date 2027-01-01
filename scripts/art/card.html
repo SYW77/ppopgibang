@@ -15,6 +15,7 @@
   svg.icon { display: block; }
 </style>
 <body></body>
+<script src="/tape.js"></script>
 <script src="/machine.js"></script>
 <script>
   const card = JSON.parse(decodeURIComponent(location.hash.slice(1)));
@@ -30,8 +31,10 @@
     // 늘 같은 자리에 놓고, 집게는 세 번째 인형 위에 둔다
     m.dolls.sort((a, b) => a.gift.id - b.gift.id);
     m.place(true);
-    m.tx = m.dolls[2].slotX;
+    m.tx = slotX(2, m.dolls.length);
     m.cy = 150;
+    // 그림이 다 온 뒤에 한 번 그린다. 화면이 스스로 그릴 때까지 기다리면 늦을 수 있다.
+    Promise.all(['room', ...card.dolls].map(loadArt)).then(() => m.draw());
   }
 </script>
 </html>

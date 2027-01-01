@@ -17,7 +17,7 @@ const STALE_DAYS = 11; // 새 주는 이레마다 나온다. 나흘 넘게 늦�
 
 const text = vm.createContext({});
 for (const f of ['text.js', 'tape.js']) vm.runInContext(readFileSync(join(SITE, f), 'utf8'), text);
-const { esc, josa, question, linkTo, weekName, hits, productHtml, lowest, costText, kindsHtml, makerHtml, dateHtml, verdict, aiPick, aiWhy, versusHtml, versusText } = text;
+const { esc, josa, question, linkTo, weekName, hits, productHtml, lowest, costText, giftsOf, kindsHtml, makerHtml, dateHtml, verdict, aiPick, aiWhy, versusHtml, versusText } = text;
 const [KINDS, pauseText] = vm.runInContext('[KINDS, pauseText]', text); // const 는 text 에 붙지 않는다
 
 // 파일 내용이 바뀌면 주소도 바뀌어, 브라우저가 옛 파일과 새 파일을 섞어 쓰지 않는다.
@@ -86,6 +86,10 @@ if (Date.now() - Date.parse('${week}') > ${STALE_DAYS} * 864e5) {
 </script>
 `;
 
+// 받는 차례: 기계와 인형이 먼저, 글씨체는 나중. 느린 연결에서는 기본 글씨로 먼저 보여 주고 글씨체가 오면 바꾼다.
+const TEXT_FONT = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;700&display=swap';
+const ROOM = '<link rel="preload" href="/art/room.webp" as="image">\n';
+
 const h1 = (...parts) => `<h1>${parts.map((p) => `<span>${p}</span>`).join(' ')}</h1>`;
 
 function page({ path, title, desc, image, alt, view = 'doc', kind = 'p', body, after = '', source = true, privacy = '', js = [] }, week) {
@@ -112,10 +116,11 @@ function page({ path, title, desc, image, alt, view = 'doc', kind = 'p', body, a
 <link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon.png">
-${js.length ? GUARD + '\n' : ''}<link rel="preconnect" href="https://fonts.googleapis.com">
+${js.length ? GUARD + '\n' : ''}${js.includes('booth.js') ? ROOM : ''}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/2410-1@1.0/GumiRomanceTTF.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<link rel="preload" href="https://cdn.jsdelivr.net/gh/projectnoonnu/2410-1@1.0/GumiRomanceTTF.woff2" as="font" type="font/woff2" fetchpriority="low" crossorigin>
+<link rel="stylesheet" href="${TEXT_FONT}" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="${TEXT_FONT}"></noscript>
 <link rel="stylesheet" href="${asset('font.css')}">
 <link rel="stylesheet" href="${asset('style.css')}">
 </head>
@@ -171,7 +176,7 @@ function sample(kind, gifts, prices, says) {
   const code = Buffer.from(JSON.stringify({ k: kind, t: to, f: '', g: [['', guess]], d, r })).toString('base64url');
   return `<div class="sample only-${kind}">
       <div class="card">
-        ${versusHtml(cells, gifts)}
+        ${versusHtml(cells, gifts).replaceAll('<img ', '<img loading="lazy" ')}
         <h3>${head.map((p) => `<span>${esc(p)}</span>`).join(' ')}</h3>
         <p>${versusText(cells)} ${why}${pause ? ` ${pauseText(pause, gifts[pause.id].thing)}` : ''}</p>
         <ol class="turns">${rounds.map((x, i) => `<li>${i + 1}판 <b>${esc(gifts[x.aim].thing)}</b> ${x.won ? '뽑았어요' : '놓쳤어요'}</li>`).join('')}</ol>
@@ -203,7 +208,7 @@ function wantChart(s) {
 const wantSource = (s) => `부모님: ${linkTo(SURVEY.url, `${SURVEY.by} 조사`)}(${SURVEY.when}, 20~60대 2,000명, 여러 개 고름). AI: “${question(s.slug, s.ask)}”에 ${s.weeks}주 동안 나온 답 ${s.of}개(${weekName(s.from)}부터 ${weekName(s.to)}까지).`;
 
 function parentsPage(parents, gifts) {
-  const s = parentNumbers(parents), dolls = gifts.filter((g) => g.kind === 'p').sort((a, b) => s.dolls[b.id] - s.dolls[a.id]);
+  const s = parentNumbers(parents), dolls = giftsOf('p', gifts).sort((a, b) => s.dolls[b.id] - s.dolls[a.id]);
   const bar = (n, of) => `<i style="--part: ${((n / of) * 100).toFixed(1)}%"></i>${of}번 중 ${n}번`;
   return {
     path: '/parents/', title: `부모님은 용돈을 받고 싶은데 AI는 홍삼을 권해요 | ${NAME}`, image: 'parents',
@@ -214,7 +219,7 @@ function parentsPage(parents, gifts) {
     <p class="lead">AI 답 ${s.of}개 중 ${s.dolls[0]}개가 홍삼을 말했어요. ${wantText(s)}</p>
     ${wantChart(s)}
     <p class="small">${wantSource(s)}</p>
-    <p>우리 엄마는 어느 쪽일까요? 뽑기방에서는 AI가 홍삼을 찍고, 나도 하나 찍고, 엄마가 세 판 동안 무엇을 노리는지 봐요.</p>
+    <p>우리 엄마는 어느 쪽일까요? 뽑기방 기계에는 홍삼도 용돈 봉투도 들어 있어요. AI는 홍삼을 찍었으니, 엄마가 세 판 동안 무엇을 노리는지 보세요.</p>
     <a class="go" href="/">뽑기방 만들기</a>
   </section>
 
@@ -232,7 +237,7 @@ function parentsPage(parents, gifts) {
 }
 
 function home(gifts, prices, asks, says, week) {
-  const n = askNumbers(asks), [q] = asks.questions;
+  const n = askNumbers(asks), [q] = asks.questions, told = gifts.find((g) => g.told);
   return {
     path: '/', title: `${NAME}: “아무거나”라는 엄마에게 보내는 인형뽑기 세 판`, image: 'home', view: 'make', privacy: '보낸 방은 이 기기에만 적어 두고, 서버에는 아무것도 저장하지 않아요',
     desc: 'AI가 추천한 선물이 인형으로 든 뽑기방을 부모님이나 친구에게 보내세요. 뭘 노릴지 먼저 찍어 두면, 세 판 뒤에 AI와 나 중에 누가 맞혔는지 나와요.',
@@ -251,7 +256,7 @@ function home(gifts, prices, asks, says, week) {
     <p>이름은 예이고, 세 판은 이 기계에서 실제로 했어요.</p>
     ${Object.keys(KINDS).map((k) => sample(k, gifts, prices, says)).join('\n    ')}
     <h2 class="only-p">${wantHead(says).map((p) => `<span>${p}</span>`).join(' ')}</h2>
-    <p class="only-p">${wantText(says)} 가장 최근인 ${weekName(says.to)}에는 ${says.last.of}개 중 ${says.last.dolls[0]}개가 홍삼을, ${says.last.cash}개가 용돈을 말했어요.</p>
+    <p class="only-p">${wantText(says)} 가장 최근인 ${weekName(says.to)}에는 ${says.last.of}개 중 ${says.last.dolls[0]}개가 홍삼을, ${says.last.cash}개가 용돈을 말했어요. AI가 잘 말하지 않는 선물이라 기계에 <a href="/gift/${told.path}/">용돈 봉투</a>도 넣었어요.</p>
     <div class="only-p">${wantChart(says)}</div>
     <p class="small only-p">${wantSource(says)} <a href="/parents/">어떻게 셌나요</a></p>
     <h2 class="only-f">${askFirst(n).map((p) => `<span>${p}</span>`).join(' ')}</h2>
@@ -262,8 +267,8 @@ function home(gifts, prices, asks, says, week) {
     <p>해마다 일주일 전에 뽑기방 보낼 때라고 알려 줘요.</p>
     <div id="remind">${dateHtml()}</div>
     <h2>인형이 된 선물</h2>
-    ${Object.keys(KINDS).map((k) => shelf(gifts.filter((g) => g.kind === k), ` only-${k}`)).join('\n    ')}
-    <p class="small">인형마다 GenRank 질문 하나에서 가장 많이 나온 이름을 썼어요. 숫자는 ${weekName(week)}까지 4주 동안 물은 횟수와 나온 횟수이고, 누르면 그 질문이 열려요.</p>
+    ${Object.keys(KINDS).map((k) => shelf(giftsOf(k, gifts), ` only-${k}`)).join('\n    ')}
+    <p class="small">인형마다 GenRank 질문 하나에서 가장 많이 나온 이름을 썼어요. 숫자는 ${weekName(week)}까지 4주 동안 물은 횟수와 나온 횟수이고, 누르면 그 질문이 열려요.<span class="only-p"> 용돈은 부모님이 받고 싶은 1위라서 넣었고, 같은 답에서 용돈을 말한 횟수를 셌어요.</span></p>
   </section>`,
     after: DIALOG + '\n', js: ['data.js', 'text.js', 'common.js', 'rooms.js', 'tape.js', 'sound.js', 'machine.js', 'booth.js', 'calendar.js', 'make.js'],
   };
@@ -308,16 +313,16 @@ const guess = {
 };
 
 function giftPage(g, price, gifts) {
-  const who = KINDS[g.kind].label, low = lowest(price);
+  const who = KINDS[g.kind].label, low = lowest(price), heard = `AI는 ${g.of}번 중 ${g.hit}번만 말했어요`;
   return {
-    path: `/gift/${g.path}/`, title: `${who} 선물로 ${g.thing}? AI가 가장 많이 말한 ${g.short} | ${NAME}`, image: `gift-${g.path}`, view: 'gift', kind: g.kind,
+    path: `/gift/${g.path}/`, title: g.told ? `${who}이 받고 싶은 1위는 용돈, ${heard} | ${NAME}` : `${who} 선물로 ${g.thing}? AI가 가장 많이 말한 ${g.short} | ${NAME}`, image: `gift-${g.path}`, view: 'gift', kind: g.kind,
     alt: `${g.thing} 모양 인형`,
-    desc: `AI에게 “${g.ask}”라고 4주 동안 ${g.of}번 물었더니 ${text.josa(g.short, '이')} ${g.hit}번 나왔어요.${low ? ` AI가 말한 가격은 ${costText(price)}.` : ''} ${weekName(g.week)} 측정, GenRank.com.`,
+    desc: `${g.told ? `${SURVEY.by} 조사에서 부모님이 받고 싶은 선물 1위는 용돈(${SURVEY.cash}%)이었어요. ` : ''}AI에게 “${g.ask}”라고 4주 동안 ${g.of}번 물었더니 ${text.josa(g.short, '이')} ${g.hit}번 나왔어요.${low ? ` AI가 말한 가격은 ${costText(price)}.` : ''} ${weekName(g.week)} 측정, GenRank.com.`,
     body: `<section id="talk">
     <a class="quiet" href="/">${NAME}</a>
     <div class="hero">${doll(g).replace(' loading="lazy"', '')}</div>
     ${h1(`${who} 선물로`, `${esc(g.thing)}?`)}
-    <p class="lead">AI가 가장 많이 말한 이름은 ${esc(g.short)}</p>
+    <p class="lead">${g.told ? `받고 싶은 1위인데, ${heard}` : `AI가 가장 많이 말한 이름은 ${esc(g.short)}`}</p>
     <div class="panel product">
 ${productHtml(g, price)}
     </div>
@@ -326,8 +331,8 @@ ${productHtml(g, price)}
 
   <section id="desk">
     <h2>${who} 선물 인형</h2>
-    ${shelf(gifts.filter((x) => x.kind === g.kind && x !== g))}
-    <p class="small">AI가 많이 말했다는 뜻이고, 품질이나 판매 순위가 아니에요.</p>
+    ${shelf(giftsOf(g.kind, gifts).filter((x) => x !== g))}
+    <p class="small">${g.told ? `1위는 ${linkTo(SURVEY.url, `${SURVEY.by} 조사`)}(${SURVEY.when}, ${SURVEY.cash}%)예요. <a href="/parents/">AI는 무엇을 권했나</a>` : 'AI가 많이 말했다는 뜻이고, 품질이나 판매 순위가 아니에요.'}</p>
   </section>`,
   };
 }
@@ -374,7 +379,7 @@ export function buildPages() {
   const { week, gifts } = readData('gifts'), asks = readData('asks'), parents = readData('parents'), says = parentNumbers(parents);
   const prices = readData('prices').map((p) => ({ ...p, said: p.said.map(({ ai, ...s }) => ({ ...s, by: nameOf(ai) })), why: p.why && (({ ai, ...w }) => ({ ...w, by: nameOf(ai) }))(p.why) }));
   const lines = (list) => list.map((x) => '    ' + JSON.stringify(x)).join(',\n');
-  writeFileSync(join(SITE, 'data.js'), `// scripts/pages.mjs 가 data/ 의 자료로 만든 파일. 직접 고치지 않는다.\nconst DATA = {\n  gifts: [\n${lines(gifts)},\n  ],\n  prices: [\n${lines(prices)},\n  ],\n  says: ${JSON.stringify(says)},\n};\n`);
+  writeFileSync(join(SITE, 'data.js'), `// GenRank.com API 응답(${week} 주)에서 scripts/update.mjs 가 뽑아 만든 파일. 직접 고치지 않는다.\nconst DATA = {\n  gifts: [\n${lines(gifts)},\n  ],\n  prices: [\n${lines(prices)},\n  ],\n  says: ${JSON.stringify(says)},\n};\n`);
 
   const open = [home(gifts, prices, asks, says, week), parentsPage(parents, gifts), asksPage(asks), ...gifts.map((g) => giftPage(g, prices[g.id], gifts))];
   const all = [...open, play, result, guess, lost];

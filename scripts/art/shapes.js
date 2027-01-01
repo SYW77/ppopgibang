@@ -1,4 +1,4 @@
-// 인형 16개의 모양. 80x80 칸에 바닥(y=78)을 맞춰 그린다. felt.js 가 이 모양에 천과 실밥을 입힌다.
+// 인형 17개의 모양. 80x80 칸에 바닥(y=78)을 맞춰 그린다. felt.js 가 이 모양에 천과 실밥을 입힌다.
 // 얼굴은 두 눈의 자리만 정한다. 눈, 볼, 입은 felt.js 가 그린다.
 const dollFace = (x, y, s = 1) => `<g><circle cx="${x - 8 * s}" cy="${y}"/><circle cx="${x + 8 * s}" cy="${y}"/></g>`;
 
@@ -108,4 +108,12 @@ const DOLL_ART = {
     <path d="M18 14 h44 M15 69 h50" fill="none" stroke-width="2"/>
     <circle cx="40" cy="42" r="19" fill="#F7D46B"/>
     ${dollFace(40, 41, .95)}`,
+  envelope: `
+    <path d="M30 5 L62 9 L58 44 L26 40Z" fill="#E9B94E"/>
+    <path d="M18 8 L50 4 L54 42 L22 44Z" fill="#F5D27A"/>
+    <circle cx="35" cy="18" r="7.5" fill="#FBE9BE"/>
+    <path d="M12 27 h56 c4 0 5 2 5 5 v41 c0 4 -2 5 -5 5 h-56 c-3 0 -5 -1 -5 -5 v-41 c0 -3 1 -5 5 -5Z" fill="#F7EEDC"/>
+    <path d="M9 28 h62 L46 48 c-4 3 -8 3 -12 0Z" fill="#E25B4A"/>
+    <circle cx="40" cy="47" r="5" fill="#F0C56A"/>
+    ${dollFace(40, 62, 1.05)}`,
 };

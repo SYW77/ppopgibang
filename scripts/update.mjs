@@ -23,10 +23,10 @@ try {
     weeks = [await download(ALL_QUESTIONS)];
   }
   const results = weeks.at(-1);
-  const { gifts, notes } = countGifts(results, before?.gifts);
   let asks = existsSync(join(ROOT, 'data', 'asks.json')) ? readData('asks') : null;
   let parents = readData('parents');
   for (const w of weeks) { asks = countAsks(w, asks); parents = countParents(w, parents); }
+  const { gifts, notes } = countGifts(results, before?.gifts, parents);
   const prices = refreshPrices(results, readData('prices'));
   const at = asks.weeks.flatMap((w) => w.at);
   if (at.filter((x) => x > 50).length < at.length * 0.9) notes.push('답의 앞쪽에서 되물은 답이 열에 하나를 넘었습니다. "누구 줄 건지는 나중에 물어요"와 "먼저 물은 답은 몇 개뿐"이라는 제목이 아직 맞는지 pages.mjs 의 HEADLINE 과 askFirst 를 확인해 주세요.');

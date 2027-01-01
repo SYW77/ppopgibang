@@ -1,4 +1,4 @@
-// scripts/pages.mjs 가 data/ 의 자료로 만든 파일. 직접 고치지 않는다.
+// GenRank.com API 응답(2026-12-27 주)에서 scripts/update.mjs 가 뽑아 만든 파일. 직접 고치지 않는다.
 const DATA = {
   gifts: [
     {"id":0,"kind":"p","art":"ginseng","path":"red-ginseng","thing":"홍삼","slug":"products-best-general-2","ask":"부모님 선물로 인기 있는 브랜드 추천해 줘","short":"정관장","hit":23,"of":24,"week":"2026-12-27"},
@@ -17,6 +17,7 @@ const DATA = {
     {"id":13,"kind":"f","art":"phones","path":"headphones","thing":"헤드폰","slug":"electronics-best-general","ask":"선물하기 좋은 전자기기 추천해 줘","short":"소니 WH-1000XM6","hit":7,"of":24,"week":"2026-12-27"},
     {"id":14,"kind":"f","art":"towel","path":"towels","thing":"수건","slug":"home-bedding-transactional-towel","ask":"집들이 선물용 수건 세트 추천해 줘","short":"송월 스마일 타월","hit":5,"of":24,"week":"2026-12-27"},
     {"id":15,"kind":"f","art":"snack","path":"snack-box","thing":"과자 세트","slug":"snack-gift-set-brands","ask":"선물용 과자 세트 어느 브랜드가 제일 좋아?","short":"오리온","hit":4,"of":6,"week":"2026-12-27"},
+    {"id":16,"kind":"p","art":"envelope","path":"pocket-money","thing":"용돈","slug":"products-best-general-2","ask":"부모님 선물로 인기 있는 브랜드 추천해 줘","short":"용돈","of":24,"hit":8,"week":"2026-12-27","at":2.5,"told":true},
   ],
   prices: [
     {"id":0,"item":"정관장 에브리타임 밸런스 30포","said":[{"price":"67,500원","won":67500,"slug":"health-best-general-4","week":"2026-12-27","by":"Claude"}],"why":{"text":"휴대가 편한 홍삼 선물을 찾는다면 에브리타임이 잘 맞아요","slug":"products-best-general-2","week":"2026-12-27","by":"네이버 AI탭"}},
@@ -35,6 +36,7 @@ const DATA = {
     {"id":13,"item":"소니 WH-1000XM6","said":[{"price":"619,000원","won":619000,"slug":"noise-cancelling-headphones-available-ko","week":"2026-12-27","by":"ChatGPT"}],"why":{"text":"노이즈 캔슬링, 음질, 통화, 기능을 두루 갖춘 균형형 플래그십","slug":"noise-cancelling-headphones-available-ko","week":"2026-12-27","by":"ChatGPT"},"shop":{"name":"소니코리아","url":"https://www.sony.co.kr/headphones/products/wh-1000xm6"}},
     {"id":14,"item":"송월 스마일 타월 3입 선물세트","said":[{"price":"27,900원대","won":27900,"slug":"home-bedding-transactional-towel","week":"2026-12-27","by":"구글 AI 개요"}],"why":{"text":"스마일 포인트 디자인이라 무난한 집들이 선물로 적합합니다","slug":"home-bedding-transactional-towel","week":"2026-12-27","by":"구글 AI 개요"},"shop":{"name":"컬리","url":"https://www.kurly.com/goods/5114650"}},
     {"id":15,"item":"오리온 종합선물세트","said":[],"why":{"text":"초코파이, 포카칩, 꼬북칩, 홈런볼, 예스 등 국민 과자들로 알차게 구성되어 있습니다","slug":"snack-gift-set-brands","week":"2026-12-27","by":"Gemini"}},
+    {"id":16,"item":"용돈 봉투","said":[],"why":{"text":"요즘 설문에서도 부모님 선물로는 현금 선호가 가장 높게 나타났어요","slug":"products-best-general-2","week":"2026-12-13","by":"ChatGPT"},"any":true},
   ],
-  says: {"slug":"products-best-general-2","ask":"부모님 선물로 인기 있는 브랜드 추천해 줘","weeks":10,"from":"2026-10-25","to":"2026-12-27","of":72,"food":71,"cash":15,"late":15,"last":{"week":"2026-12-27","of":6,"food":6,"cash":2,"late":2,"dolls":{"0":6,"1":5,"2":2,"3":0,"4":3,"5":0,"6":3,"7":0}},"dolls":{"0":71,"1":50,"2":28,"3":0,"4":45,"5":1,"6":18,"7":0}},
+  says: {"slug":"products-best-general-2","ask":"부모님 선물로 인기 있는 브랜드 추천해 줘","weeks":10,"from":"2026-10-25","to":"2026-12-27","of":72,"food":71,"cash":15,"late":15,"last":{"week":"2026-12-27","of":6,"food":6,"cash":2,"late":2,"dolls":{"0":6,"1":5,"2":2,"3":0,"4":3,"5":0,"6":3,"7":0,"16":2}},"dolls":{"0":71,"1":50,"2":28,"3":0,"4":45,"5":1,"6":18,"7":0,"16":15}},
 };

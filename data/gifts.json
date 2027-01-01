@@ -208,6 +208,21 @@
    "hit": 4,
    "of": 6,
    "week": "2026-12-27"
+  },
+  {
+   "id": 16,
+   "kind": "p",
+   "art": "envelope",
+   "path": "pocket-money",
+   "thing": "용돈",
+   "slug": "products-best-general-2",
+   "ask": "부모님 선물로 인기 있는 브랜드 추천해 줘",
+   "short": "용돈",
+   "of": 24,
+   "hit": 8,
+   "week": "2026-12-27",
+   "at": 2.5,
+   "told": true
   }
  ]
 }

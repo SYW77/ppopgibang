@@ -1,3 +1,20 @@
+/* 글씨체가 오기 전에 잠깐 쓰는 글씨. 폭을 맞춰 두어 글씨가 바뀌어도 줄이 밀리지 않는다. */
+@font-face {
+  font-family: 'Title Sys';
+  src: local('Malgun Gothic Bold'), local('Apple SD Gothic Neo Bold'), local('AppleSDGothicNeo-Bold'), local('Noto Sans CJK KR Bold'), local('NotoSansCJKkr-Bold');
+  size-adjust: 96%;
+}
+@font-face {
+  font-family: 'Text Sys';
+  src: local('Malgun Gothic'), local('Noto Sans CJK KR'), local('NotoSansCJKkr-Regular');
+  size-adjust: 87.5%;
+}
+@font-face {
+  font-family: 'Text Sys';
+  font-weight: 700;
+  src: local('Malgun Gothic Bold'), local('Noto Sans CJK KR Bold'), local('NotoSansCJKkr-Bold');
+  size-adjust: 87.5%;
+}
 /* 글씨 크기: 14(작은 글) 17(본문, 단추) 20(소제목, 가격) 24(전광판) 와 큰 제목.
    간격: 4의 배수. 굵은 선(--line)은 기계에만 쓴다. */
 :root {
@@ -8,7 +25,7 @@
   --alert: #861B07;
   --hair: rgba(42, 27, 27, .14);
   --line: 3px solid var(--ink);
-  --title: 'Gumi Romance', 'IBM Plex Sans KR', sans-serif;
+  --title: 'Gumi Romance', 'Title Sys', 'IBM Plex Sans KR', sans-serif;
   --paper: var(--yellow);
   --cabinet: #E2582B;
   --on-cabinet: #1E1010;
@@ -24,7 +41,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   background: var(--paper);
   color: var(--ink);
-  font: 400 17px/1.55 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  font: 400 17px/1.55 'IBM Plex Sans KR', 'Text Sys', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
@@ -60,12 +77,12 @@ svg { display: block; }
 .go { background: var(--ink); color: var(--ramie); }
 .go:hover { background: var(--indigo); }
 .plain { box-shadow: inset 0 0 0 1.5px var(--ink); }
-.quiet { display: inline-flex; align-items: center; min-height: 44px; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+.quiet { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
 .plain:hover, .seg [aria-pressed=false]:hover { background: rgba(247, 238, 220, .4); }
 
 /* 둘 중 하나, 넷 중 하나 고르기 */
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(42, 27, 27, .1); }
-.seg button { min-height: 44px; border-radius: 8px; font-weight: 500; white-space: nowrap; }
+.seg button { min-height: 44px; border-radius: 8px; white-space: nowrap; }
 .seg [aria-pressed=true] { background: var(--ramie); font-weight: 700; }
 .seg button:focus-visible { outline-offset: 0; }
 .budget { font-size: 14px; }
@@ -84,7 +101,7 @@ svg { display: block; }
 #rooms .small { display: flex; flex-wrap: wrap; justify-content: start; column-gap: 16px; }
 form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 12px; margin-top: 24px; }
 form > :not(label) { grid-column: 1 / -1; }
-label { font-size: 14px; font-weight: 500; }
+label { font-size: 14px; }
 input {
   display: block;
   width: 100%;
@@ -95,17 +112,18 @@ input {
   border-radius: 12px;
   background: var(--ramie);
   color: inherit;
-  font: 500 17px/1.3 'IBM Plex Sans KR', sans-serif;
+  font: 400 17px/1.3 'IBM Plex Sans KR', sans-serif;
 }
 input[type=date] { -webkit-appearance: none; appearance: none; }
 input::placeholder { color: #6B5B4E; opacity: 1; }
 .out:not(:empty) { margin-top: 12px; display: flex; flex-wrap: wrap; column-gap: 20px; }
-.out p { flex: 1 0 100%; }
+.out > :is(p, label) { flex: 1 0 100%; }
+.out label p:not(:empty) { margin-top: 8px; font-weight: 400; }
 .away { position: fixed; top: 0; left: -200vw; font-size: 16px; }
 
 /* 인형 하나 찍기: 한 줄에 셋 */
 .dolls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-.dolls button { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px; border-radius: 12px; background: rgba(42, 27, 27, .1); font-size: 14px; font-weight: 500; line-height: 1.25; text-align: left; }
+.dolls button { display: flex; align-items: center; gap: 4px; min-height: 56px; padding: 4px; border-radius: 12px; background: rgba(42, 27, 27, .1); font-size: 14px; line-height: 1.25; text-align: left; }
 .dolls .doll { width: 40px; height: 40px; }
 .dolls button:hover { background: rgba(247, 238, 220, .4); }
 .dolls [aria-pressed=true] { background: var(--ramie); box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 700; }
@@ -139,7 +157,7 @@ input::placeholder { color: #6B5B4E; opacity: 1; }
 .keys button:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--ink); }
 .keys button:disabled { transform: none; box-shadow: 0 6px 0 var(--ink); background: var(--off); color: rgba(42, 27, 27, .42); cursor: default; }
 .deck { display: flex; gap: 8px; margin-top: 16px; }
-#coins { flex: 1; display: flex; align-items: center; gap: 8px; font-weight: 500; line-height: 1.3; }
+#coins { flex: 1; display: flex; align-items: center; gap: 8px; line-height: 1.3; }
 .coin { width: 24px; height: 24px; border: var(--line); border-radius: 50%; background: var(--yellow); }
 .used { border: 2px dashed currentColor; background: none; }
 .deck button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: var(--line); border-radius: 10px; background: var(--ramie); color: var(--ink); }
@@ -165,7 +183,7 @@ input::placeholder { color: #6B5B4E; opacity: 1; }
 /* 누가 맞혔나: 찍은 사람마다 한 칸, 맨 끝은 받는 사람 */
 .versus { display: flex; flex-wrap: wrap; justify-content: center; align-items: end; gap: 16px 8px; }
 .versus li { flex: 0 1 84px; display: grid; justify-items: center; align-content: end; gap: 4px; font-size: 14px; line-height: 1.3; text-align: center; }
-.versus b { padding: 4px 8px; border-radius: 8px; font-weight: 500; line-height: 1; }
+.versus b { padding: 4px 8px; border-radius: 8px; line-height: 1; }
 .versus .hit b { background: var(--ink); color: var(--ramie); }
 .versus .doll { width: 72px; height: 72px; }
 .versus li:last-child { flex-basis: 120px; font-size: 17px; font-weight: 700; }
@@ -188,7 +206,7 @@ input::placeholder { color: #6B5B4E; opacity: 1; }
 .list li + li { border-top: 1px solid var(--hair); }
 .list li > div { flex: 1; }
 .list li div div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 8px; }
-.list .right { font-weight: 500; font-variant-numeric: tabular-nums; }
+.list .right { font-variant-numeric: tabular-nums; }
 #short:empty { display: none; }
 .check { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(42, 27, 27, .56); }
 .check::after { content: ''; position: absolute; inset: 0; } /* 줄 어디를 눌러도 고른다 */
@@ -198,7 +216,7 @@ input::placeholder { color: #6B5B4E; opacity: 1; }
 .item::after, .pick li a::after { content: ''; position: absolute; inset: -8px 0; } /* 글자보다 넓게 눌린다 */
 
 /* 접어 둔 것: 인형 바꾸기 */
-summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; font-size: 14px; font-weight: 500; white-space: nowrap; list-style: none; cursor: pointer; }
+summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; font-size: 14px; white-space: nowrap; list-style: none; cursor: pointer; }
 summary::-webkit-details-marker { display: none; }
 summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
 [open] > summary::after { margin-top: 4px; transform: rotate(-135deg); }
@@ -212,7 +230,7 @@ details > * + * { margin-top: 8px; }
 
 /* 인형이 된 선물: 선물 페이지로 가는 그림 줄 */
 .shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 8px; }
-.shelf a { display: grid; justify-items: center; gap: 4px; font-size: 14px; font-weight: 500; line-height: 1.3; text-align: center; text-decoration: none; }
+.shelf a { display: grid; justify-items: center; gap: 4px; font-size: 14px; line-height: 1.3; text-align: center; text-decoration: none; }
 .shelf a:hover { text-decoration: underline; }
 .shelf .doll { width: 64px; height: 64px; }
 .shelf li { display: grid; justify-items: center; align-content: start; }
@@ -231,7 +249,7 @@ details > * + * { margin-top: 8px; }
 /* 부모님이 받고 싶은 것과 AI 가 권한 것 */
 .want { display: grid; gap: 12px; padding: 16px; border-radius: 16px; background: var(--ramie); font-size: 14px; }
 .want figcaption { font-weight: 700; }
-.want dt { font-weight: 500; }
+.want dt { }
 .want dd { display: grid; grid-template-columns: 48px 1fr 40px; gap: 8px; align-items: center; margin: 0; font-variant-numeric: tabular-nums; }
 .want i { height: 16px; width: var(--part); border-radius: 0 4px 4px 0; background: #E2582B; }
 .want .ai { background: var(--indigo); }
